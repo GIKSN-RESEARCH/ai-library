@@ -106,6 +106,7 @@ export function connectPlayer({
 
   function renderFrame(frame: number) {
     currentFrame = frame;
+    screen.toggleAttribute('data-film-at-start', frame === 0);
     const time = now();
     const index = indexAt(film.chapters, frame / fps, chapterStart);
     const chapter = film.chapters[index];
@@ -407,7 +408,7 @@ export function connectPlayer({
     }
     for (const element of [...buttons, ...fields, ...outside]) element.disabled = true;
     menu.hidden = true;
-    for (const attribute of ['data-film-ready', 'data-film-idle', 'data-film-playing', 'data-film-ended']) {
+    for (const attribute of ['data-film-ready', 'data-film-idle', 'data-film-playing', 'data-film-ended', 'data-film-at-start']) {
       screen.removeAttribute(attribute);
     }
   };

@@ -9,7 +9,7 @@ The player is a React island that wraps `@remotion/player` with `controls={false
 ├── Remotion <Player> (fills the frame; acknowledgeRemotionLicense while the free licence applies)
 ├── caption <p aria-live="polite">
 ├── poster (before the film chunk loads, for in-the-works papers, on load error)
-├── scrim (bottom 34%, fades with controls)
+├── scrim (covers the control strip and fades with it)
 └── controls
     ├── seek bar (role="slider")
     └── control bar: [play] [next chapter] [volume] time · chapter ........ [CC] [settings] [theatre] [full screen]
@@ -30,6 +30,8 @@ The player is a React island that wraps `@remotion/player` with `controls={false
 | Full screen | Fullscreen API on the `.screen` element, with the webkit prefix. On iPhone, where element full screen is not available, fall back to a fixed full-viewport overlay with the same controls and a close button. |
 
 Controls and scrim show when paused, on pointer movement or when anything inside has keyboard focus; they hide after 2.5 seconds without movement while playing. The cursor hides with them.
+
+At widths of 600px and below, the controls occupy a strip below the picture. Full screen uses the overlay.
 
 Clicking the film toggles play. Double-clicking toggles full screen.
 

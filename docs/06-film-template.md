@@ -75,11 +75,13 @@ Reusable, parameterised components in `packages/films/src/cards/`. Each takes da
 4. Export mono MP3 at 96 kbps, loudness about -16 LUFS integrated with true peak no higher than -1.5 dBTP. A two minute film is about 1.5 MB.
 5. No background music on the site.
 
+Dropout uses the macOS Daniel voice and keeps the prototype’s chapter and caption times.
+
 ## Rendering (optional downloads and posters)
 
 ```
 pnpm films:studio                 # preview every film
-pnpm films:still dropout 300      # one frame as PNG (checks, poster, OG image)
+pnpm films:still dropout 120      # settled title as PNG, poster and OG image
 pnpm films:render dropout         # exports/dropout.mp4, captions burnt in
 ```
 

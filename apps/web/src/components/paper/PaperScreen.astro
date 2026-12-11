@@ -9,7 +9,7 @@ import { playbackRates } from '../../lib/player/preferences';
 
 interface Props {
   paper: CollectionEntry<'papers'>['data'];
-  poster?: ImageMetadata;
+  poster?: Pick<ImageMetadata, 'src' | 'width' | 'height'>;
   duration: number;
   canonical: string;
 }
@@ -147,8 +147,19 @@ const segments = chapters.length
     filter: grayscale(1);
   }
 
-  [data-film-ready] [data-film-poster] {
+  @media (prefers-color-scheme: dark) {
+    .film-surface > img {
+      filter: grayscale(1) invert(1) contrast(.92);
+    }
+  }
+
+  [data-film-ready]:not([data-film-at-start]:not([data-film-playing])) [data-film-poster] {
     visibility: hidden;
+  }
+
+  [data-film-at-start]:not([data-film-playing]) [data-film-poster] {
+    z-index: 1;
+    pointer-events: none;
   }
 
   [data-film-ready] .film-surface {
@@ -234,7 +245,7 @@ const segments = chapters.length
     position: absolute;
     z-index: 1;
     inset: auto 0 0;
-    height: 34%;
+    height: 68px;
     background: color-mix(in srgb, var(--scr) 82%, transparent);
     opacity: 0;
     pointer-events: none;
@@ -559,8 +570,22 @@ const segments = chapters.length
   }
 
   @media (max-width: 600px) {
-    .film-surface > img {
-      height: calc(100% - 68px);
+    :global(html:not([data-paper-embed])) .paper-screen:not([data-film-fullscreen]) {
+      aspect-ratio: auto;
+    }
+
+    :global(html:not([data-paper-embed])) .paper-screen:not([data-film-fullscreen]) .film-surface {
+      position: relative;
+      inset: auto;
+      aspect-ratio: 16 / 9;
+    }
+
+    .paper-screen:not([data-film-fullscreen]) .screen-controls {
+      position: relative;
+    }
+
+    .paper-screen:not([data-film-fullscreen]) .playback-scrim {
+      display: none;
     }
 
     .opening-caption {
@@ -569,6 +594,7 @@ const segments = chapters.length
 
     .mobile-caption {
       display: block;
+      margin-top: 12px;
     }
 
     [data-film-fullscreen] .opening-caption {
