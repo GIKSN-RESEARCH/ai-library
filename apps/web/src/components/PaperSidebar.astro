@@ -1,0 +1,67 @@
+---
+import { siteConfig } from '../../site.config';
+---
+
+<section class="side-section">
+  <h3 class="cap">Under every film</h3>
+  <dl>
+    <div><dt>Equations</dt><dd>Typeset, with sources</dd></div>
+    <div><dt>Results</dt><dd>Every reported number</dd></div>
+    <div><dt>Transcript</dt><dd>Click to jump</dd></div>
+    <div><dt>Key terms</dt><dd>Plain definitions</dd></div>
+    <div><dt>Notes</dt><dd>Where the paper disagrees with itself</dd></div>
+  </dl>
+</section>
+<section class="side-section">
+  <h3 class="cap">Requesting a paper</h3>
+  <p>Post the paper's link in our GitHub discussions. The most requested papers are made first.</p>
+  <a class="cap ul" href={siteConfig.urls.requests}>Open discussions →</a>
+</section>
+
+<style>
+  .side-section {
+    margin-bottom: 28px;
+    padding-bottom: 28px;
+    border-bottom: 1px dashed var(--dash);
+  }
+
+  h3 {
+    margin: 0 0 12px;
+  }
+
+  p {
+    margin: 0 0 12px;
+    color: var(--body);
+    font-size: 15px;
+  }
+
+  dl {
+    margin: 0;
+  }
+
+  dl div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+
+  dt {
+    font-weight: 500;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--mute);
+    text-align: right;
+  }
+
+  @media (max-width: 1100px) {
+    .side-section {
+      margin: 0;
+      border: 0;
+    }
+  }
+</style>

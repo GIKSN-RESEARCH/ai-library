@@ -8,6 +8,7 @@ export const siteConfig = {
   name: 'AI Library',
   url: 'https://library.giksn.com',
   description: 'A GIKSN Research project. AI research papers explained as short animated films.',
+  tagline: 'AI research, explained as short animated films. Starting with the papers: the problem, the method, the maths and the results.',
   projectLabel: 'A GIKSN Research project',
   featuredSlug: 'dropout',
   githubRepo,

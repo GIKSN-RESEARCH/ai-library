@@ -1,0 +1,31 @@
+---
+import { siteConfig } from '../../../site.config';
+import Footer from '../../components/Footer.astro';
+import Masthead from '../../components/Masthead.astro';
+import PaperFilters from '../../components/PaperFilters.astro';
+import PaperList from '../../components/PaperList.astro';
+import PaperSidebar from '../../components/PaperSidebar.astro';
+import UtilityRow from '../../components/UtilityRow.astro';
+import Base from '../../layouts/Base.astro';
+import { getCatalogue } from '../../lib/catalogue';
+
+const { papers, topics, films } = await getCatalogue();
+---
+
+<Base
+  title={`All papers · ${siteConfig.name}`}
+  description="Browse the AI Library catalogue of research papers and short animated films."
+  canonicalPath={siteConfig.urls.papers}
+>
+  <UtilityRow />
+  <main>
+    <Masthead compact />
+    <PaperFilters topics={topics} persistInUrl />
+    <div class="site-wrap">
+      <PaperList papers={papers} topics={topics}>
+        <PaperSidebar slot="sidebar" />
+      </PaperList>
+    </div>
+  </main>
+  <Footer topics={topics} latestFilmSlug={films[0]?.id ?? null} />
+</Base>
