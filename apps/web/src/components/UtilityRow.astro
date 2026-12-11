@@ -1,0 +1,61 @@
+---
+import { siteConfig } from '../../site.config';
+import SmallCaps from './SmallCaps.astro';
+
+const { name, projectLabel, urls } = siteConfig;
+---
+
+<header class="site-header">
+  <div class="site-wrap">
+    <div class="utility-row">
+      <SmallCaps class="project-label">{projectLabel}</SmallCaps>
+      <a class="home-mark" href={urls.home} aria-label={`${name} home`}>
+        <span class="mark" aria-hidden="true"></span>
+      </a>
+      <nav class="utility-links cap" aria-label="Site">
+        <a class="ul" href={urls.giksn} aria-label="GIKSN">GIKSN ↗</a>
+        <a class="ul" href={urls.rss}>RSS</a>
+        <a class="ul" href={urls.requests} aria-label="Request a paper">Request a paper →</a>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    border-top: 3px solid var(--ink);
+  }
+
+  .utility-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    height: 48px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .mark {
+    display: block;
+    width: 18px;
+    height: 30px;
+    background: var(--ink);
+    mask: url('/brand/mark.svg') center / contain no-repeat;
+  }
+
+  .utility-links {
+    display: flex;
+    justify-self: end;
+    gap: 22px;
+  }
+
+  @media (max-width: 760px) {
+    .utility-row {
+      grid-template-columns: auto 1fr;
+    }
+
+    .utility-row :global(.project-label),
+    .utility-links a:not(:last-child) {
+      display: none;
+    }
+  }
+</style>

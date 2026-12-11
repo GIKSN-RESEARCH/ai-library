@@ -1,0 +1,9 @@
+---
+interface Props {
+  active?: boolean;
+}
+
+const { active = false } = Astro.props;
+---
+
+<span class:list={['box', { on: active }]}><slot /></span>

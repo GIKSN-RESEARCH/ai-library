@@ -77,7 +77,7 @@ export function readLibrary(root: string) {
 
   return {
     papers,
-    topics: topics.map((topic) => ({ id: topic.code, ...topic })),
+    topics: topics.map((topic, position) => ({ id: topic.code, ...topic, position })),
     order: [{ id: 'index', slugs }],
   };
 }

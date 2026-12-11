@@ -1,0 +1,32 @@
+---
+import BoxTag from './BoxTag.astro';
+import SmallCaps from './SmallCaps.astro';
+
+interface Props {
+  code: string;
+  topic: string;
+  length?: string;
+  featured?: boolean;
+}
+
+const { code, topic, length, featured = false } = Astro.props;
+---
+
+<div class="kicker-row">
+  <SmallCaps class="paper-code">{featured ? `Featured · ${code}` : code}</SmallCaps>
+  <BoxTag active={featured || Boolean(length)}>{topic}</BoxTag>
+  {length && <BoxTag>Film · {length}</BoxTag>}
+</div>
+
+<style>
+  .kicker-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .kicker-row :global(.paper-code) {
+    color: var(--accent);
+  }
+</style>

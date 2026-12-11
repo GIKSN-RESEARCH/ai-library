@@ -1,0 +1,105 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { siteConfig } from '../../site.config';
+import SmallCaps from './SmallCaps.astro';
+
+interface Props {
+  topics: CollectionEntry<'topics'>['data'][];
+  latestFilmSlug?: string;
+}
+
+const { name, urls, featuredSlug } = siteConfig;
+const { topics, latestFilmSlug = featuredSlug } = Astro.props;
+const orderedTopics = [...topics].sort((a, b) => a.position - b.position);
+const copyrightYear = new Date().getUTCFullYear();
+---
+
+<footer class="site-wrap">
+  <div class="footer-grid">
+    <div>
+      <div class="wordmark">{name}</div>
+      <p>AI research, explained as short animated films. A GIKSN Research project.</p>
+    </div>
+    <nav aria-label="Topics">
+      <SmallCaps as="div">Topics</SmallCaps>
+      <ul role="list">
+        {orderedTopics.map(({ code, name }) => <li><a href={`${urls.papers}?topic=${code}`}>{name}</a></li>)}
+      </ul>
+    </nav>
+    <nav aria-label="Index">
+      <SmallCaps as="div">Index</SmallCaps>
+      <ul role="list">
+        <li><a href={urls.papers}>All papers</a></li>
+        <li><a href={`${urls.papers}${latestFilmSlug}/`}>Latest film</a></li>
+        <li><a href={urls.requests}>Request a paper</a></li>
+        <li><a href={urls.rss}>RSS</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="GIKSN">
+      <SmallCaps as="div">GIKSN</SmallCaps>
+      <ul role="list">
+        <li><a href={urls.giksn}>GIKSN Research</a></li>
+        <li><a href={urls.about}>About the lab</a></li>
+        <li><a href={urls.privacy}>Privacy Policy</a></li>
+        <li><a href={urls.terms}>Terms of Use</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="footer-meta">
+    <SmallCaps>© {copyrightYear} GIKSN Research</SmallCaps>
+    <SmallCaps>Independent · AI-assisted · Not reviewed by the papers' authors · Thanks to arXiv for use of its open access interoperability</SmallCaps>
+  </div>
+</footer>
+
+<style>
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr 1fr;
+    gap: 32px;
+    padding: 48px 0 36px;
+  }
+
+  .wordmark {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -.03em;
+    text-transform: uppercase;
+  }
+
+  p {
+    max-width: 36ch;
+    margin: 10px 0 0;
+    color: var(--mute);
+    font-size: 14px;
+  }
+
+  ul {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+  }
+
+  li {
+    padding: 3px 0;
+  }
+
+  li a:hover {
+    color: var(--accent);
+  }
+
+  .footer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 18px 0 28px;
+    border-top: 1px solid var(--line);
+  }
+
+  @media (max-width: 760px) {
+    .footer-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>
