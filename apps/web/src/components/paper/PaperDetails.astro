@@ -51,8 +51,8 @@ const treatments = {
   </p>
   <div class="paper-actions">
     {source && <a href={source}>Read the paper ↗</a>}
-    {paper.status === 'published' && <button type="button" disabled>Copy link to this moment</button>}
-    <a href={reportErrorHref(paper.slug)}>Report an error</a>
+    {paper.status === 'published' && <button type="button" data-film-copy aria-live="polite" disabled>Copy link to this moment</button>}
+    <a href={reportErrorHref(paper.slug)} data-film-report>Report an error</a>
   </div>
 
   {!overview && <p>{paper.summary}</p>}
@@ -145,7 +145,7 @@ const treatments = {
         <ol class="transcript" role="list">
           {transcriptRows?.map(({ t, text, chapterStarts }) => (
             <li>
-              <button class="num" type="button" disabled>{formatTimestamp(t)}</button>
+              <button class="num" type="button" data-film-jump={t} disabled>{formatTimestamp(t)}</button>
               <div>
                 {chapterStarts?.map(({ title }) => <><strong>{title}</strong><br /></>)}
                 {text}
@@ -215,10 +215,16 @@ const treatments = {
     text-underline-offset: 3px;
   }
 
-  .paper-actions button,
-  .transcript button {
+  .paper-actions button:disabled,
+  .transcript button:disabled {
     color: var(--mute);
     cursor: default;
+  }
+
+  .paper-actions button:not(:disabled):hover,
+  .transcript button:not(:disabled):hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .detail-tabs {

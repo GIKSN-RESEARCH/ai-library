@@ -1,7 +1,4 @@
-export function parseDuration(duration: string) {
-  const [minutes, seconds] = duration.split(':').map(Number);
-  return minutes * 60 + seconds;
-}
+export { parseDuration } from '@ai-library/films/timing';
 
 export function formatTimestamp(seconds: number) {
   const total = Math.floor(seconds);

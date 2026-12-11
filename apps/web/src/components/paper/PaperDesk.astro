@@ -28,7 +28,8 @@ const keys = [
         <ol class="chapters" role="list" aria-label="Chapters">
           {chapters.map(({ start, title }, index) => (
             <li>
-              <button class="chapter" type="button" aria-current={index === 0 ? 'true' : undefined} disabled>
+              <button class="chapter" type="button" data-film-jump={start} data-film-rail-chapter
+                aria-current={index === 0 ? 'true' : undefined} disabled>
                 <span class="chapter-time num">{formatTimestamp(start)}</span>
                 <span>{title}</span>
               </button>
@@ -43,7 +44,7 @@ const keys = [
               <div class="parameter-row">
                 <label for={`param-${param.id}`}>{param.label}</label>
                 <div class="parameter-value">
-                  <input id={`param-${param.id}`} type="range" min={param.min} max={param.max}
+                  <input id={`param-${param.id}`} data-film-param={param.id} type="range" min={param.min} max={param.max}
                     step={param.step} value={param.default} aria-describedby={`hint-${param.id}`} disabled />
                   <output class="num" for={`param-${param.id}`}>{param.default}</output>
                 </div>
@@ -98,18 +99,32 @@ const keys = [
   }
 
   .chapter {
+    position: relative;
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr);
     align-items: baseline;
     width: 100%;
     min-height: 40px;
     padding: 8px 0;
-    cursor: default;
     text-align: left;
+  }
+
+  .chapter:disabled {
+    cursor: default;
   }
 
   .chapter[aria-current] {
     font-weight: 500;
+  }
+
+  .chapter[aria-current]::after {
+    position: absolute;
+    bottom: 2px;
+    left: 44px;
+    width: calc((100% - 44px) * var(--chapter-progress, 0));
+    height: 2px;
+    background: var(--accent);
+    content: '';
   }
 
   .chapter-time {
@@ -138,7 +153,6 @@ const keys = [
     width: min(120px, 32vw);
     margin: 0;
     accent-color: var(--accent);
-    cursor: default;
   }
 
   output {

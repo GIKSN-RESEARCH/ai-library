@@ -1,65 +1,112 @@
 ---
+import { existsSync } from 'node:fs';
 import type { ImageMetadata } from 'astro';
 import type { CollectionEntry } from 'astro:content';
+import { publicDir } from 'astro:config/server';
+import { hasFilm } from '@ai-library/films/registry';
+import FilmPlayer from '../../islands/FilmPlayer';
+import { playbackRates } from '../../lib/player/preferences';
 
 interface Props {
   paper: CollectionEntry<'papers'>['data'];
   poster?: ImageMetadata;
   duration: number;
+  canonical: string;
 }
 
-const { paper, poster, duration } = Astro.props;
+const { paper, poster, duration, canonical } = Astro.props;
 const published = paper.status === 'published';
 const chapters = paper.sections.chapters ?? [];
-const openingCaption = paper.sections.transcript?.[0]?.text;
+const transcript = paper.sections.transcript ?? [];
+const openingCaption = transcript[0]?.text;
+const playable = published && duration > 0 && hasFilm(paper.slug);
+const audio = `media/${paper.slug}/narration.mp3`;
+const narrationSrc = playable && existsSync(new URL(audio, publicDir)) ? `/${audio}` : undefined;
+const params = Object.fromEntries(paper.params?.map(({ id, default: value }) => [id, value]) ?? []);
 const segments = chapters.length
   ? chapters.map(({ start }, index) => (chapters[index + 1]?.start ?? duration) - start)
   : [duration];
 ---
 
-<div class="paper-screen" role="region" aria-label={published ? 'Explainer film preview' : 'Explainer status'}>
-  {poster ? (
-    <img src={poster.src} width={poster.width} height={poster.height}
-      alt={`Still from the ${paper.shortTitle} film`} fetchpriority="high" />
-  ) : (
-    <div class="title-poster">
-      <strong>{paper.shortTitle}</strong>
-      {!published && <span>In the works · requested on GitHub</span>}
-    </div>
-  )}
+<div class="paper-screen" role="region" aria-label={published ? 'Explainer video player' : 'Explainer status'} data-film-screen>
+  <div class="film-surface" data-film-surface>
+    {poster ? (
+      <img src={poster.src} width={poster.width} height={poster.height}
+        alt={`Still from the ${paper.shortTitle} film`} fetchpriority="high" data-film-poster />
+    ) : (
+      <div class="title-poster" data-film-poster>
+        <strong>{paper.shortTitle}</strong>
+        {!published && <span>In the works · requested on GitHub</span>}
+      </div>
+    )}
+    {playable && (
+      <FilmPlayer client:visible slug={paper.slug} duration={duration} canonical={canonical} poster={poster?.src}
+        film={{ shortTitle: paper.shortTitle, year: paper.year, chapters, transcript, params,
+          theme: 'light', captions: false, narration: true, narrationSrc }} />
+    )}
+  </div>
   {published && (
     <>
-      {openingCaption && <p class="opening-caption">{openingCaption}</p>}
+      <p class="opening-caption" data-film-caption aria-live="polite">{openingCaption}</p>
+      <div class="playback-scrim" aria-hidden="true"></div>
+      <button type="button" class="control-button overlay-close" data-film-control="close"
+        aria-label="Close full screen" disabled>×</button>
       <div class="screen-controls">
-        <div class="seek-track" aria-hidden="true">
-          {segments.map((seconds) => <span style={{ flexGrow: seconds }}></span>)}
+        <div class="seek-track" data-film-seek role="slider" tabindex="-1" aria-disabled="true"
+          aria-label="Seek" aria-valuemin="0" aria-valuemax={duration} aria-valuenow="0">
+          {segments.map((seconds) => <span class="seek-segment" style={{ flexGrow: seconds }} aria-hidden="true"></span>)}
+          <span class="seek-knob" aria-hidden="true"></span>
+          <span class="seek-tip" aria-hidden="true" data-film-seek-tip></span>
         </div>
         <div class="control-bar" role="group" aria-label="Playback controls">
-          <button type="button" class="control-button" aria-label="Play (k)" disabled>
-            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M7 4.5v13l10.5-6.5z" fill="currentColor" /></svg>
+          <button type="button" class="control-button" data-film-control="play" aria-label="Play (k)" disabled>
+            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+              <path data-play-icon="play" d="M7 4.5v13l10.5-6.5z" fill="currentColor" />
+              <path data-play-icon="pause" d="M7 5h3v12H7zm5 0h3v12h-3z" fill="currentColor" />
+              <path data-play-icon="replay" d="M5 9a6.5 6.5 0 1 1 .5 5m-.5-9v4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </button>
-          <button type="button" class="control-button" aria-label="Next chapter (n)" disabled>
+          <button type="button" class="control-button" data-film-control="next" aria-label="Next chapter (n)" disabled>
             <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 5v12l8.5-6z" fill="currentColor" /><path d="M16.5 5v12" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
           </button>
           <div class="volume-control">
-            <button type="button" class="control-button" aria-label="Mute voice (m)" disabled>
-              <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 9h3l4-4v12l-4-4H4z" fill="currentColor" /><path d="M14 7.5a5 5 0 0 1 0 7M16 5a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+            <button type="button" class="control-button" data-film-control="mute" aria-label="Mute voice (m)" aria-pressed="false" disabled>
+              <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+                <path d="M4 9h3l4-4v12l-4-4H4z" fill="currentColor" />
+                <path data-sound-icon="on" d="M14 7.5a5 5 0 0 1 0 7M16 5a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                <path data-sound-icon="off" d="m14 9 4 4m0-4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
             </button>
-            <input type="range" min="0" max="1" step="0.05" value="1" aria-label="Voice volume" disabled />
+            <input type="range" min="0" max="1" step="0.05" value="1" data-film-volume aria-label="Voice volume" disabled />
           </div>
-          <span class="control-time num">0:00 / {paper.length}</span>
-          {chapters[0] && <span class="control-chapter">· {chapters[0].title}</span>}
+          <span class="control-time num"><span data-film-clock>0:00</span> / {paper.length}</span>
+          <span class="control-chapter" data-film-chapter-name>{chapters[0] && `· ${chapters[0].title}`}</span>
           <span class="control-gap"></span>
-          <button type="button" class="control-button captions-button" aria-label="Captions (c)" aria-pressed="true" disabled>
+          <button type="button" class="control-button captions-button" data-film-control="captions" aria-label="Captions (c)" aria-pressed="true" disabled>
             <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2.5" y="5" width="17" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M9.6 9.3a2 2 0 1 0 0 3.4M15.6 9.3a2 2 0 1 0 0 3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
           </button>
-          <button type="button" class="control-button" aria-label="Settings" disabled>
-            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 7h7M15 7h3M4 15h3M11 15h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><circle cx="13" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.8" /><circle cx="9" cy="15" r="2" fill="none" stroke="currentColor" stroke-width="1.8" /></svg>
-          </button>
-          <button type="button" class="control-button theatre-button" aria-label="Theatre mode (t)" disabled>
+          <div class="film-settings">
+            <button type="button" class="control-button" data-film-control="settings" aria-label="Settings"
+              aria-controls="film-settings" aria-expanded="false" disabled>
+              <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 7h7M15 7h3M4 15h3M11 15h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><circle cx="13" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.8" /><circle cx="9" cy="15" r="2" fill="none" stroke="currentColor" stroke-width="1.8" /></svg>
+            </button>
+            <div class="settings-menu" id="film-settings" data-film-menu role="dialog" aria-label="Playback settings" hidden>
+              <div class="settings-row"><span>Speed</span><span class="num" data-film-speed-label>1×</span></div>
+              <div class="speed-choices" role="group" aria-label="Playback speed">
+                {playbackRates.map((speed) => (
+                  <button type="button" data-film-speed={speed} aria-pressed={speed === 1} disabled>{speed}×</button>
+                ))}
+              </div>
+              {narrationSrc && (
+                <label class="settings-row">Narration<input type="checkbox" role="switch" data-film-narration checked disabled /></label>
+              )}
+              <label class="settings-row">Loop this chapter<input type="checkbox" role="switch" data-film-loop disabled /></label>
+            </div>
+          </div>
+          <button type="button" class="control-button theatre-button" data-film-control="theatre" aria-label="Theatre mode (t)" aria-pressed="false" disabled>
             <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2.5" y="6" width="17" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8" /></svg>
           </button>
-          <button type="button" class="control-button" aria-label="Full screen (f)" disabled>
+          <button type="button" class="control-button" data-film-control="fullscreen" aria-label="Full screen (f)" aria-pressed="false" disabled>
             <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M8 4H4v4m10-4h4v4M4 14v4h4m10-4v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </button>
         </div>
@@ -67,7 +114,7 @@ const segments = chapters.length
     </>
   )}
 </div>
-{published && openingCaption && <p class="mobile-caption">{openingCaption}</p>}
+{published && <p class="mobile-caption" data-film-caption aria-live="polite">{openingCaption}</p>}
 
 <style>
   .paper-screen {
@@ -80,13 +127,44 @@ const segments = chapters.length
     container-type: inline-size;
   }
 
-  .paper-screen img {
+  .film-surface,
+  .film-surface :global(.film-mount),
+  .film-surface :global(.remotion-stage) {
+    position: absolute;
+    inset: 0;
+  }
+
+  .film-surface :global(.film-mount) {
+    pointer-events: none;
+  }
+
+  .film-surface > img {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: contain;
     filter: grayscale(1);
+  }
+
+  [data-film-ready] [data-film-poster] {
+    visibility: hidden;
+  }
+
+  [data-film-ready] .film-surface {
+    cursor: pointer;
+  }
+
+  .film-surface :global(.film-error) {
+    position: absolute;
+    right: 8%;
+    bottom: 72px;
+    left: 8%;
+    margin: 0;
+    padding: 8px;
+    background: var(--scr);
+    color: var(--sink);
+    text-align: center;
   }
 
   .title-poster {
@@ -116,6 +194,7 @@ const segments = chapters.length
 
   .opening-caption {
     position: absolute;
+    z-index: 2;
     right: 0;
     bottom: max(15%, 66px);
     left: 0;
@@ -123,10 +202,12 @@ const segments = chapters.length
     max-width: 76%;
     margin: 0 auto;
     padding: 2px 5px;
-    background: var(--scr);
+    color: var(--sink);
     font-size: clamp(12px, 1.7cqw, 21px);
     line-height: 1.35;
     text-align: center;
+    text-shadow: 0 0 12px var(--scr), 0 0 4px var(--scr);
+    transition: bottom var(--t-ui);
   }
 
   .mobile-caption {
@@ -139,23 +220,115 @@ const segments = chapters.length
 
   .screen-controls {
     position: absolute;
+    z-index: 3;
     inset: auto 0 0;
     padding: 0 14px 8px;
+    transition: opacity var(--t-ui);
+  }
+
+  .paper-screen:not([data-film-ready]) .screen-controls {
     background: var(--scr);
   }
 
+  .playback-scrim {
+    position: absolute;
+    z-index: 1;
+    inset: auto 0 0;
+    height: 34%;
+    background: color-mix(in srgb, var(--scr) 82%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--t-ui);
+  }
+
+  [data-film-ready] .playback-scrim {
+    opacity: 1;
+  }
+
+  [data-film-idle]:not(:has(:focus-visible)) .screen-controls,
+  [data-film-idle]:not(:has(:focus-visible)) .playback-scrim {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  [data-film-idle]:not(:has(:focus-visible)) .film-surface {
+    cursor: none;
+  }
+
+  [data-film-idle]:not(:has(:focus-visible)) .opening-caption {
+    bottom: 6%;
+  }
+
   .seek-track {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 3px;
     height: 16px;
   }
 
-  .seek-track span {
+  [data-film-ready] .seek-track {
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .seek-segment {
+    position: relative;
+    overflow: hidden;
     flex-basis: 0;
     height: 3px;
     border-radius: 2px;
     background: color-mix(in srgb, var(--sink) 16%, transparent);
+    transition: height var(--t-fast);
+  }
+
+  .seek-segment::after {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--segment-progress, 0%);
+    background: var(--sink);
+    content: '';
+  }
+
+  .seek-knob {
+    position: absolute;
+    top: 50%;
+    left: var(--seek-position, 0%);
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--sink);
+    transform: translate(-50%, -50%) scale(0);
+    transition: transform var(--t-fast);
+    pointer-events: none;
+  }
+
+  .seek-tip {
+    position: absolute;
+    bottom: 20px;
+    left: clamp(0%, var(--seek-hover, 0%), max(0%, calc(100% - 11rem)));
+    max-width: 100%;
+    padding: 4px 8px;
+    border-radius: var(--r-tip);
+    background: var(--sink);
+    color: var(--scr);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  [data-film-ready] .seek-track:is(:hover, :focus-visible, [data-dragging]) .seek-segment {
+    height: 5px;
+  }
+
+  [data-film-ready] .seek-track:is(:hover, :focus-visible, [data-dragging]) .seek-knob {
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  [data-film-ready] .seek-track:is(:hover, [data-dragging]) .seek-tip:not(:empty) {
+    visibility: visible;
   }
 
   .control-bar {
@@ -172,21 +345,41 @@ const segments = chapters.length
     width: 40px;
     height: 40px;
     border-radius: var(--r-ctl);
+    color: var(--sink);
+  }
+
+  .control-button:disabled {
     color: var(--smute);
     cursor: default;
+  }
+
+  .control-button:not(:disabled):hover {
+    background: color-mix(in srgb, var(--sink) 8%, transparent);
+  }
+
+  [data-play-icon='pause'], [data-play-icon='replay'], [data-sound-icon='off'],
+  [data-film-playing] [data-play-icon='play'], [data-film-ended] [data-play-icon='play'],
+  [aria-pressed='true'] [data-sound-icon='on'] {
+    display: none;
+  }
+
+  [data-film-playing] [data-play-icon='pause'],
+  [data-film-ended] [data-play-icon='replay'],
+  [aria-pressed='true'] [data-sound-icon='off'] {
+    display: inline;
   }
 
   .captions-button {
     position: relative;
   }
 
-  .captions-button::after {
+  .captions-button[aria-pressed='true']::after {
     position: absolute;
     right: 30%;
     bottom: 6px;
     left: 30%;
     height: 2px;
-    background: var(--smute);
+    background: currentColor;
     content: '';
   }
 
@@ -199,6 +392,16 @@ const segments = chapters.length
     width: 0;
     margin: 0;
     opacity: 0;
+    accent-color: var(--sink);
+    transition: width var(--t-ui), opacity var(--t-ui);
+  }
+
+  @media (min-width: 561px) {
+    [data-film-ready] .volume-control:is(:hover, :focus-within) input {
+      width: 72px;
+      margin-right: 6px;
+      opacity: 1;
+    }
   }
 
   .control-time,
@@ -218,6 +421,137 @@ const segments = chapters.length
     flex: 1;
   }
 
+  .film-settings {
+    position: relative;
+  }
+
+  .settings-menu {
+    position: absolute;
+    right: 0;
+    bottom: 48px;
+    overflow: auto;
+    width: min(260px, max(160px, calc(100cqw - 145px)));
+    max-height: max(70px, calc(56.25cqw - 64px));
+    padding: 12px;
+    border-radius: var(--r-menu);
+    background: var(--bg);
+    box-shadow: var(--shadow-menu);
+    color: var(--ink);
+    font-size: 14px;
+  }
+
+  .settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 36px;
+  }
+
+  .speed-choices {
+    display: flex;
+    gap: 2px;
+    margin: 2px 0 8px;
+    padding: 3px;
+    border-radius: var(--r-seg);
+    background: var(--hov);
+  }
+
+  .speed-choices button {
+    flex: 1;
+    min-height: 32px;
+    border-radius: var(--r-ctl);
+    color: var(--mute);
+    font-size: 13px;
+  }
+
+  .speed-choices button[aria-pressed='true'] {
+    background: var(--bg);
+    box-shadow: var(--shadow-seg);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .settings-row input {
+    position: relative;
+    flex: none;
+    width: 36px;
+    height: 22px;
+    margin: 0;
+    appearance: none;
+    border: 1px solid var(--mute);
+    border-radius: var(--r-pill);
+    background: var(--bg);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .settings-row input::after {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: currentColor;
+    transition: transform var(--t-ui);
+    content: '';
+  }
+
+  .settings-row input:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .settings-row input:checked::after {
+    transform: translateX(14px);
+  }
+
+  .overlay-close {
+    position: absolute;
+    z-index: 4;
+    top: 8px;
+    right: 8px;
+    display: none;
+    background: var(--scr);
+    font-size: 22px;
+  }
+
+  [data-film-fullscreen='overlay'] .overlay-close {
+    display: grid;
+  }
+
+  .paper-screen[data-film-fullscreen] {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    aspect-ratio: auto;
+  }
+
+  .paper-screen[data-film-fullscreen='overlay'] {
+    position: fixed;
+    z-index: 10;
+    inset: 0;
+  }
+
+  [data-film-fullscreen] .film-surface {
+    inset: 50% auto auto 50%;
+    width: min(100vw, 177.778dvh);
+    aspect-ratio: 16 / 9;
+    transform: translate(-50%, -50%);
+  }
+
+  :global(html[data-film-overlay]) {
+    overflow: hidden;
+  }
+
+  :global([data-film-theatre]) .paper-screen:not([data-film-fullscreen]) {
+    width: min(100%, max(280px, calc((100dvh - 120px) * 16 / 9)));
+    margin-inline: auto;
+    border-radius: 0;
+  }
+
   @media (max-width: 980px) {
     .theatre-button {
       display: none;
@@ -225,7 +559,7 @@ const segments = chapters.length
   }
 
   @media (max-width: 600px) {
-    .paper-screen img {
+    .film-surface > img {
       height: calc(100% - 68px);
     }
 
@@ -234,6 +568,10 @@ const segments = chapters.length
     }
 
     .mobile-caption {
+      display: block;
+    }
+
+    [data-film-fullscreen] .opening-caption {
       display: block;
     }
   }
@@ -272,11 +610,12 @@ const segments = chapters.length
   }
 
   :global(html[data-paper-embed]) .screen-controls,
+  :global(html[data-paper-embed]) .playback-scrim,
   :global(html[data-paper-embed]) .mobile-caption {
     display: none;
   }
 
-  :global(html[data-paper-embed]) .paper-screen img {
+  :global(html[data-paper-embed]) .film-surface > img {
     height: 100%;
   }
 
