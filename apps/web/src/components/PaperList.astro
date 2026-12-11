@@ -1,0 +1,221 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { siteConfig } from '../../site.config';
+import { authorByline, paperHref } from '../lib/paper-links';
+import type { PaperSearchEntry } from '../scripts/paper-search';
+import KickerRow from './KickerRow.astro';
+import SmallCaps from './SmallCaps.astro';
+
+interface Props {
+  papers: CollectionEntry<'papers'>[];
+  topics: CollectionEntry<'topics'>['data'][];
+}
+
+const { papers, topics } = Astro.props;
+const hasSidebar = Astro.slots.has('sidebar');
+const topicNames = new Map(topics.map(({ code, name }) => [code, name]));
+const searchIndex: PaperSearchEntry[] = papers.map(({ id, data }) => ({
+  id,
+  topic: data.topic,
+  text: [data.title, data.shortTitle, ...data.authors, data.year, data.code, topicNames.get(data.topic), data.summary].join(' '),
+}));
+---
+
+<section id="list" class:list={['paper-list', { 'with-sidebar': hasSidebar }]} aria-labelledby="paper-list-heading">
+  <div class="paper-catalogue">
+    <div class="list-heading">
+      <div>
+        <SmallCaps as="div">The list</SmallCaps>
+        <h2 id="paper-list-heading" tabindex="-1">All papers</h2>
+      </div>
+      <p class="result-count num" role="status" data-result-count>Showing {papers.length} {papers.length === 1 ? 'paper' : 'papers'}</p>
+    </div>
+    <ol class="paper-items" role="list" data-paper-index={JSON.stringify(searchIndex)}>
+      {papers.map(({ id, data }, index) => (
+        <li class:list={['paper-item', { published: data.status === 'published' }]} data-paper-id={id}>
+          <span class="row-number num" data-paper-number aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+          <a href={paperHref(id)} aria-labelledby={`paper-${id}-title`}>
+            <KickerRow code={data.code} topic={topicNames.get(data.topic) ?? data.topic} length={data.status === 'published' ? data.length : undefined} />
+            <h3 id={`paper-${id}-title`}>{data.title}</h3>
+            <p>{data.summary}</p>
+          </a>
+          <div class="paper-meta">
+            <span class="num">{data.year}</span><br />
+            {authorByline(data.authors)}
+            <span class="paper-status">{data.status === 'published' ? `Watch · ${data.length}` : 'In the works'}</span>
+          </div>
+        </li>
+      ))}
+      <li class="empty-results" data-empty-results hidden={papers.length > 0}>
+        <span data-empty-message>No papers are available.</span> <a class="ul" href={siteConfig.urls.requests}>Request it on GitHub →</a>
+      </li>
+    </ol>
+  </div>
+  {hasSidebar && <aside class="list-sidebar" aria-label="About the library"><slot name="sidebar" /></aside>}
+</section>
+
+<script>
+  import { connectPaperSearch } from '../scripts/paper-search';
+  connectPaperSearch();
+</script>
+
+<style>
+  .paper-list {
+    display: grid;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .with-sidebar {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+
+  .paper-catalogue {
+    padding: 56px 0 64px;
+  }
+
+  .with-sidebar .paper-catalogue {
+    padding-right: 40px;
+    border-right: 1px solid var(--line);
+  }
+
+  .list-sidebar {
+    padding: 56px 0 64px 36px;
+  }
+
+  .list-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    column-gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  h2 {
+    margin: 6px 0 0;
+    font-size: 38px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -.03em;
+  }
+
+  .result-count {
+    margin: 0 0 6px;
+    color: var(--mute);
+    font-size: 14px;
+  }
+
+  .paper-items {
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--ink);
+    list-style: none;
+  }
+
+  .paper-item {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) 170px;
+    gap: 24px;
+    padding: 26px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .paper-item[hidden] {
+    display: none;
+  }
+
+  .row-number {
+    padding-top: 3px;
+    color: var(--mute);
+    font-size: 14px;
+  }
+
+  h3 {
+    margin: 8px 0 6px;
+    color: var(--body);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -.015em;
+  }
+
+  .published h3 {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .paper-item a:hover h3 {
+    color: var(--accent);
+  }
+
+  .paper-item p {
+    max-width: 68ch;
+    margin: 0;
+    color: var(--body);
+  }
+
+  .paper-meta {
+    color: var(--mute);
+    font-size: 14px;
+    line-height: 1.7;
+    text-align: right;
+  }
+
+  .paper-status {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+
+  .published .paper-status,
+  .empty-results a {
+    color: var(--accent);
+  }
+
+  .empty-results {
+    padding: 28px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--mute);
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 1100px) {
+    .with-sidebar {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .with-sidebar .paper-catalogue {
+      padding-right: 0;
+      border-right: 0;
+    }
+
+    .list-sidebar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      padding: 0 0 56px;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .paper-item,
+    .list-sidebar {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .paper-item {
+      gap: 6px;
+    }
+
+    .row-number {
+      display: none;
+    }
+
+    .paper-meta {
+      text-align: left;
+    }
+  }
+</style>
