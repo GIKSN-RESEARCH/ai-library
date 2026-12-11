@@ -1,0 +1,62 @@
+---
+import { siteConfig } from '../../site.config';
+import Footer from '../components/Footer.astro';
+import UtilityRow from '../components/UtilityRow.astro';
+import Base from '../layouts/Base.astro';
+import { getCatalogue } from '../lib/catalogue';
+
+const { topics, films } = await getCatalogue();
+const { name, urls } = siteConfig;
+---
+
+<Base
+  title={`No page here · ${name}`}
+  description="The link may be old or mistyped. Browse all papers or request a paper."
+  canonicalPath="/404"
+  noIndex
+>
+  <UtilityRow />
+  <main class="site-wrap">
+    <section class="missing" aria-labelledby="missing-heading">
+      <h1 id="missing-heading">No page here</h1>
+      <p>The link may be old or mistyped.</p>
+      <div class="missing-links cap">
+        <a class="ul" href={urls.papers}>All papers →</a>
+        <a class="ul" href={urls.requests}>Request a paper →</a>
+      </div>
+    </section>
+  </main>
+  <Footer topics={topics} latestFilmSlug={films[0]?.id ?? null} />
+</Base>
+
+<style>
+  .missing {
+    padding-block: clamp(72px, 10vw, 144px);
+    border-bottom: 1px solid var(--line);
+    text-align: center;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 38px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -.03em;
+  }
+
+  p {
+    margin: 16px 0 24px;
+    color: var(--body);
+  }
+
+  .missing-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 22px;
+  }
+
+  .missing-links a {
+    color: var(--ink);
+  }
+</style>

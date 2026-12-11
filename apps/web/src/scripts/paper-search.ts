@@ -25,10 +25,18 @@ export function connectPaperSearch() {
   const topicButtons = [...tabs.querySelectorAll<HTMLButtonElement>('[data-paper-topic]')];
   const topicNames = new Map(topicButtons.map((button) => [button.dataset.paperTopic, button.textContent.trim()]));
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const persistInUrl = form.hasAttribute('data-url-filters');
   let selectedTopic = 'all';
 
   const normalise = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
   const entries = paperIndex.map((entry) => ({ ...entry, text: normalise(entry.text) }));
+
+  const selectTopic = (topic: string) => {
+    selectedTopic = topicNames.has(topic) ? topic : 'all';
+    for (const button of topicButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.paperTopic === selectedTopic));
+    }
+  };
 
   const update = () => {
     const query = input.value.trim();
@@ -61,10 +69,33 @@ export function connectPaperSearch() {
     results.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
   };
 
-  input.addEventListener('input', update);
+  const updateFromControls = () => {
+    update();
+    if (!persistInUrl) return;
+
+    const url = new URL(window.location.href);
+    const query = input.value.trim();
+
+    if (selectedTopic === 'all') url.searchParams.delete('topic');
+    else url.searchParams.set('topic', selectedTopic);
+
+    if (query) url.searchParams.set('q', query);
+    else url.searchParams.delete('q');
+
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
+  };
+
+  const restoreFromUrl = () => {
+    const params = new URLSearchParams(window.location.search);
+    selectTopic(params.get('topic')?.trim().toUpperCase() ?? 'all');
+    input.value = params.get('q') ?? '';
+    update();
+  };
+
+  input.addEventListener('input', updateFromControls);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    update();
+    updateFromControls();
     jumpToResults();
   });
 
@@ -77,13 +108,17 @@ export function connectPaperSearch() {
     if (!topic || !topicNames.has(topic)) return;
 
     event.preventDefault();
-    selectedTopic = topic;
-    for (const button of topicButtons) button.setAttribute('aria-pressed', String(button.dataset.paperTopic === topic));
-    update();
+    selectTopic(topic);
+    updateFromControls();
     jumpToResults();
   });
 
-  update();
+  if (persistInUrl) {
+    restoreFromUrl();
+    window.addEventListener('popstate', restoreFromUrl);
+  } else {
+    update();
+  }
   tabs.hidden = false;
   form.hidden = false;
 }

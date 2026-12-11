@@ -4,9 +4,10 @@ import { siteConfig } from '../../site.config';
 
 interface Props {
   topics: CollectionEntry<'topics'>['data'][];
+  persistInUrl?: boolean;
 }
 
-const { topics } = Astro.props;
+const { topics, persistInUrl = false } = Astro.props;
 const tabs = [{ code: 'all', name: 'All' }, ...topics];
 ---
 
@@ -22,7 +23,7 @@ const tabs = [{ code: 'all', name: 'All' }, ...topics];
 
 <div class="site-wrap">
   <div class="find-paper">
-    <form role="search" data-paper-search action={siteConfig.urls.papers} method="get" hidden>
+    <form role="search" data-paper-search data-url-filters={persistInUrl || undefined} action={siteConfig.urls.papers} method="get" hidden>
       <label class="cap" for="paper-query">Find a paper</label>
       <div class="search-box">
         <div class="search-field">
@@ -82,6 +83,10 @@ const tabs = [{ code: 'all', name: 'All' }, ...topics];
   .find-paper {
     padding: 40px 0 34px;
     border-bottom: 1px solid var(--line);
+  }
+
+  .find-paper:has(> form:only-child[hidden]) {
+    display: none;
   }
 
   .search-box {

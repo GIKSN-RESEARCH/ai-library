@@ -1,21 +1,17 @@
 ---
-import { getCollection, getEntries, getEntry } from 'astro:content';
 import { siteConfig } from '../../site.config';
 import Footer from '../components/Footer.astro';
 import LandingFront from '../components/LandingFront.astro';
+import Masthead from '../components/Masthead.astro';
 import PaperFilters from '../components/PaperFilters.astro';
 import PaperList from '../components/PaperList.astro';
+import PaperSidebar from '../components/PaperSidebar.astro';
 import UtilityRow from '../components/UtilityRow.astro';
 import Base from '../layouts/Base.astro';
+import { getCatalogue } from '../lib/catalogue';
 import { paperHref } from '../lib/paper-links';
 
-const [order, topicEntries] = await Promise.all([getEntry('order', 'index'), getCollection('topics')]);
-if (!order) throw new Error('The paper order could not be loaded');
-
-const papers = await getEntries(order.data.slugs.map((id) => ({ collection: 'papers', id })));
-const topics = topicEntries.map(({ data }) => data).sort((a, b) => a.position - b.position);
-const films = papers.filter(({ data }) => data.status === 'published')
-  .sort((a, b) => (b.data.published ?? '').localeCompare(a.data.published ?? ''));
+const { papers, topics, films } = await getCatalogue();
 const latestFilm = films[0];
 const featured = films.find(({ id }) => id === siteConfig.featuredSlug) ?? latestFilm;
 const { name, urls } = siteConfig;
@@ -24,16 +20,11 @@ const { name, urls } = siteConfig;
 <Base title={`${name} · AI research, explained as short animated films`}>
   <UtilityRow />
   <main>
-    <header class="site-wrap">
-      <div class="masthead">
-        <h1>{name}</h1>
-        <p>AI research, explained as short animated films. Starting with the papers: the problem, the method, the maths and the results.</p>
-      </div>
-    </header>
+    <Masthead />
     <PaperFilters topics={topics}>
       <div class="browse-links cap">
         <span>Or browse:</span>
-        <a class="ul" href="#list">All papers →</a>
+        <a class="ul" href={urls.papers}>All papers →</a>
         {latestFilm && <a class="ul" href={paperHref(latestFilm.id)}>Latest film →</a>}
         <a class="ul" href={urls.mostRequested}>Most requested →</a>
       </div>
@@ -41,21 +32,7 @@ const { name, urls } = siteConfig;
     <div class="site-wrap">
       <LandingFront papers={papers} topics={topics} featured={featured} firstFilm={films.at(-1)} />
       <PaperList papers={papers} topics={topics}>
-        <section class="side-section" slot="sidebar">
-          <h3 class="cap">Under every film</h3>
-          <dl>
-            <div><dt>Equations</dt><dd>Typeset, with sources</dd></div>
-            <div><dt>Results</dt><dd>Every reported number</dd></div>
-            <div><dt>Transcript</dt><dd>Click to jump</dd></div>
-            <div><dt>Key terms</dt><dd>Plain definitions</dd></div>
-            <div><dt>Notes</dt><dd>Where the paper disagrees with itself</dd></div>
-          </dl>
-        </section>
-        <section class="side-section" slot="sidebar">
-          <h3 class="cap">Requesting a paper</h3>
-          <p>Post the paper's link in our GitHub discussions. The most requested papers are made first.</p>
-          <a class="cap ul" href={urls.requests}>Open discussions →</a>
-        </section>
+        <PaperSidebar slot="sidebar" />
       </PaperList>
       <section class="closing" aria-labelledby="next-paper-heading">
         <h2 id="next-paper-heading">Pick the next paper</h2>
@@ -85,27 +62,6 @@ const { name, urls } = siteConfig;
 </Base>
 
 <style>
-  .masthead {
-    padding: 40px 0 30px;
-    text-align: center;
-  }
-
-  .masthead h1 {
-    margin: 0;
-    font-size: clamp(46px, 9.6vw, 148px);
-    font-weight: 800;
-    line-height: .9;
-    letter-spacing: -.045em;
-    text-transform: uppercase;
-  }
-
-  .masthead p {
-    max-width: 60ch;
-    margin: 18px auto 0;
-    color: var(--mute);
-    font-size: clamp(16px, 1.5vw, 20px);
-  }
-
   .browse-links {
     display: flex;
     flex-wrap: wrap;
@@ -116,45 +72,6 @@ const { name, urls } = siteConfig;
 
   .browse-links a {
     color: var(--ink);
-  }
-
-  .side-section {
-    margin-bottom: 28px;
-    padding-bottom: 28px;
-    border-bottom: 1px dashed var(--dash);
-  }
-
-  .side-section h3 {
-    margin: 0 0 12px;
-  }
-
-  .side-section p {
-    margin: 0 0 12px;
-    color: var(--body);
-    font-size: 15px;
-  }
-
-  .side-section dl {
-    margin: 0;
-  }
-
-  .side-section dl div {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--line);
-    font-size: 14px;
-  }
-
-  .side-section dt {
-    font-weight: 500;
-  }
-
-  .side-section dd {
-    margin: 0;
-    color: var(--mute);
-    text-align: right;
   }
 
   .closing {
@@ -205,13 +122,6 @@ const { name, urls } = siteConfig;
     flex-direction: column;
     align-items: center;
     gap: 8px;
-  }
-
-  @media (max-width: 1100px) {
-    .side-section {
-      margin: 0;
-      border: 0;
-    }
   }
 
   @media (max-width: 760px) {
