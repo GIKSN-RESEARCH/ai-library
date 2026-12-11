@@ -1,0 +1,202 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { siteConfig } from '../../../site.config';
+import dropoutPoster from '../../../../../assets/stills/idea.webp';
+import PaperDesk from '../../components/paper/PaperDesk.astro';
+import PaperDetails from '../../components/paper/PaperDetails.astro';
+import PaperRail from '../../components/paper/PaperRail.astro';
+import PaperScreen from '../../components/paper/PaperScreen.astro';
+import Base from '../../layouts/Base.astro';
+import { getCatalogue } from '../../lib/catalogue';
+import { paperHref, paperSource } from '../../lib/paper-links';
+import { parseDuration } from '../../lib/paper-time';
+
+export async function getStaticPaths() {
+  const { papers } = await getCatalogue();
+  return papers.map((paper) => ({ params: { slug: paper.id }, props: { paper, papers } }));
+}
+
+interface Props {
+  paper: CollectionEntry<'papers'>;
+  papers: CollectionEntry<'papers'>[];
+}
+
+const { paper, papers } = Astro.props;
+const { id, data } = paper;
+const { urls, name } = siteConfig;
+const published = data.status === 'published';
+const poster = published && id === 'dropout' ? dropoutPoster : undefined;
+const duration = data.length ? parseDuration(data.length) : 0;
+const video = published ? {
+  '@context': 'https://schema.org',
+  '@type': 'VideoObject',
+  name: data.headline ?? data.title,
+  description: data.summary,
+  thumbnailUrl: new URL(poster?.src ?? '/brand/og-default.png', siteConfig.url).href,
+  uploadDate: data.published,
+  duration: `PT${Math.floor(duration / 60)}M${duration % 60}S`,
+  citation: paperSource(data),
+} : undefined;
+const videoJson = video ? JSON.stringify(video).replaceAll('<', '\\u003c') : undefined;
+---
+
+<Base title={`${data.shortTitle}, explained · ${name}`} description={data.summary} canonicalPath={paperHref(id)}>
+  <Fragment slot="head">
+    {videoJson && <script type="application/ld+json" is:inline set:html={videoJson}></script>}
+    <script is:inline>
+      if (new URLSearchParams(location.search).get('embed') === '1') {
+        document.documentElement.setAttribute('data-paper-embed', '');
+      }
+    </script>
+  </Fragment>
+
+  <header class="paper-top">
+    <a class="paper-brand" href={urls.home}>{name}</a>
+    <nav aria-label="Site">
+      <a href={urls.papers}>Papers</a>
+      <a href={urls.requests}>Request a paper</a>
+    </nav>
+  </header>
+  <main class="paper-shell">
+    <div class="rail-slot"><PaperRail papers={papers} activeSlug={id} /></div>
+    <div class="screen-slot"><PaperScreen paper={data} poster={poster} duration={duration} /></div>
+    <div class="desk-slot"><PaperDesk paper={data} /></div>
+    <div class="details-slot"><PaperDetails paper={data} /></div>
+  </main>
+</Base>
+
+<script>
+  import { connectPaperPage } from '../../scripts/paper-page';
+  connectPaperPage();
+</script>
+
+<style>
+  .paper-top {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    height: 56px;
+    padding-inline: var(--gutter-app);
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .paper-brand {
+    font-weight: 600;
+    letter-spacing: -.01em;
+  }
+
+  .paper-top nav {
+    display: flex;
+    gap: 24px;
+    margin-left: auto;
+  }
+
+  .paper-top nav a {
+    color: var(--mute);
+  }
+
+  .paper-top nav a:hover {
+    color: var(--ink);
+  }
+
+  .paper-shell {
+    display: grid;
+    grid-template:
+      'rail screen desk' min-content
+      'rail details desk' 1fr
+      / var(--rail-left) minmax(0, 1fr) var(--rail-right);
+    align-items: start;
+    column-gap: 40px;
+    padding: 28px var(--gutter-app) 64px;
+    line-height: 1.55;
+  }
+
+  .rail-slot {
+    grid-area: rail;
+  }
+
+  .screen-slot {
+    grid-area: screen;
+  }
+
+  .desk-slot {
+    grid-area: desk;
+  }
+
+  .rail-slot,
+  .desk-slot {
+    position: sticky;
+    top: 20px;
+  }
+
+  .details-slot {
+    grid-area: details;
+    margin-top: 28px;
+  }
+
+  @media (max-width: 1280px) {
+    .paper-shell {
+      grid-template:
+        'rail rail' auto
+        'screen desk' min-content
+        'details desk' 1fr
+        / minmax(0, 1fr) var(--rail-right);
+      column-gap: 32px;
+    }
+
+    .rail-slot {
+      position: static;
+      margin-bottom: 32px;
+    }
+  }
+
+  @media (max-width: 980px) {
+    .paper-shell {
+      grid-template:
+        'rail'
+        'screen'
+        'desk'
+        'details'
+        / minmax(0, 1fr);
+      gap: 24px;
+    }
+
+    .rail-slot {
+      margin-bottom: 0;
+    }
+
+    .desk-slot {
+      position: static;
+    }
+
+    .details-slot {
+      margin-top: 8px;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .paper-top,
+    .paper-top nav {
+      gap: 16px;
+    }
+  }
+
+  :global(html[data-paper-embed]) {
+    overflow: hidden;
+    background: var(--scr);
+  }
+
+  :global(html[data-paper-embed]) .paper-top,
+  :global(html[data-paper-embed]) .rail-slot,
+  :global(html[data-paper-embed]) .desk-slot,
+  :global(html[data-paper-embed]) .details-slot {
+    display: none;
+  }
+
+  :global(html[data-paper-embed]) .paper-shell {
+    display: block;
+    padding: 0;
+  }
+</style>

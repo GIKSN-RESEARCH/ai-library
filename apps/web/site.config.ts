@@ -1,7 +1,8 @@
 const giksnUrl = 'https://www.giksn.com';
 const githubRepo = 'GIKSN-RESEARCH/ai-library';
 const requestCategory = 'paper-requests';
-const requestsUrl = `https://github.com/${githubRepo}/discussions/categories/${requestCategory}`;
+const githubUrl = `https://github.com/${githubRepo}`;
+const requestsUrl = `${githubUrl}/discussions/categories/${requestCategory}`;
 const topRequests = new URLSearchParams({ discussions_q: `is:open category:${requestCategory} sort:top` });
 
 export const siteConfig = {
@@ -18,6 +19,8 @@ export const siteConfig = {
     papers: '/papers/',
     rss: '/rss.xml',
     requests: requestsUrl,
+    newRequest: `${githubUrl}/discussions/new?category=${requestCategory}`,
+    reportError: `${githubUrl}/issues/new`,
     mostRequested: `${requestsUrl}?${topRequests}`,
     giksn: giksnUrl,
     about: `${giksnUrl}/about`,

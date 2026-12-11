@@ -1,0 +1,187 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { siteConfig } from '../../../site.config';
+import { formatTimestamp } from '../../lib/paper-time';
+
+interface Props {
+  paper: CollectionEntry<'papers'>['data'];
+}
+
+const { paper } = Astro.props;
+const chapters = paper.sections.chapters ?? [];
+const keys = [
+  ['K or Space', 'Play or pause'],
+  ['J and L', 'Back or forward 10 seconds'],
+  ['N and P', 'Next or previous chapter'],
+  ['C', 'Captions'],
+  ['M', 'Mute narration'],
+  ['T', 'Theatre mode'],
+  ['F', 'Full screen'],
+];
+---
+
+<aside class="paper-desk" aria-label="Film controls">
+  {paper.status === 'published' ? (
+    <>
+      <section class="desk-section">
+        <h2>{paper.shortTitle}</h2>
+        <ol class="chapters" role="list" aria-label="Chapters">
+          {chapters.map(({ start, title }, index) => (
+            <li>
+              <button class="chapter" type="button" aria-current={index === 0 ? 'true' : undefined} disabled>
+                <span class="chapter-time num">{formatTimestamp(start)}</span>
+                <span>{title}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
+      {Boolean(paper.params?.length) && (
+        <section class="desk-section" aria-label="Film parameters">
+          {paper.params?.map((param) => (
+            <div class="parameter">
+              <div class="parameter-row">
+                <label for={`param-${param.id}`}>{param.label}</label>
+                <div class="parameter-value">
+                  <input id={`param-${param.id}`} type="range" min={param.min} max={param.max}
+                    step={param.step} value={param.default} aria-describedby={`hint-${param.id}`} disabled />
+                  <output class="num" for={`param-${param.id}`}>{param.default}</output>
+                </div>
+              </div>
+              <p class="hint" id={`hint-${param.id}`}>{param.hint}</p>
+            </div>
+          ))}
+        </section>
+      )}
+      <section class="desk-section">
+        <h2 class="keyboard-heading">Keyboard</h2>
+        <dl class="keyboard">
+          {keys.map(([key, action]) => <><dt>{key}</dt><dd>{action}</dd></>)}
+        </dl>
+      </section>
+    </>
+  ) : (
+    <section class="desk-section work-in-progress">
+      <h2>This explainer is being made</h2>
+      <p>Papers with the most requests on GitHub get made first.</p>
+      <a href={paper.discussionUrl ?? siteConfig.urls.newRequest}>Ask for it on GitHub ↗</a>
+    </section>
+  )}
+</aside>
+
+<style>
+  .paper-desk {
+    font-size: 15px;
+  }
+
+  .desk-section {
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .desk-section:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  h2 {
+    margin: 0 0 10px;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -.015em;
+  }
+
+  .chapters {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .chapter {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: baseline;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 0;
+    cursor: default;
+    text-align: left;
+  }
+
+  .chapter[aria-current] {
+    font-weight: 500;
+  }
+
+  .chapter-time {
+    color: var(--mute);
+    font-size: 14px;
+    font-weight: 400;
+  }
+
+  .parameter + .parameter {
+    margin-top: 12px;
+  }
+
+  .parameter-row,
+  .parameter-value {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .parameter-row {
+    min-height: 40px;
+  }
+
+  .parameter-value input {
+    width: min(120px, 32vw);
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: default;
+  }
+
+  output {
+    min-width: 2.6ch;
+    text-align: right;
+  }
+
+  .hint {
+    margin: 2px 0 0;
+    color: var(--mute);
+    font-size: 13px;
+  }
+
+  .keyboard-heading {
+    margin-bottom: 8px;
+    font-size: 15px;
+    letter-spacing: normal;
+  }
+
+  .keyboard {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 14px;
+    margin: 0;
+    font-size: 13px;
+  }
+
+  .keyboard dt {
+    font-weight: 500;
+  }
+
+  .keyboard dd {
+    margin: 0;
+    color: var(--mute);
+  }
+
+  .work-in-progress p {
+    margin: 0 0 12px;
+    color: var(--mute);
+  }
+
+  .work-in-progress a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

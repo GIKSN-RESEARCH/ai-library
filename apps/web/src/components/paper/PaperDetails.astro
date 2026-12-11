@@ -1,0 +1,470 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+import { paperSource, reportErrorHref } from '../../lib/paper-links';
+import { formatTimestamp } from '../../lib/paper-time';
+
+interface Props {
+  paper: CollectionEntry<'papers'>['data'];
+}
+
+const { paper } = Astro.props;
+const { overview, equations, results, figures, transcript, terms, notes, chapters } = paper.sections;
+const source = paperSource(paper);
+const transcriptRows = transcript?.map((cue, index) => {
+  const previousTime = transcript[index - 1]?.t ?? -Infinity;
+  const chapterStarts = chapters?.filter(({ start }) => start > previousTime && start <= cue.t);
+  return { ...cue, chapterStarts };
+});
+const renderedEquations = equations?.items.map(({ tex, ...item }) => ({
+  ...item,
+  html: katex.renderToString(tex, { displayMode: true, output: 'htmlAndMathml', trust: false }),
+}));
+const panels = [
+  { id: 'overview', label: 'Overview', present: overview?.paragraphs.length },
+  { id: 'equations', label: 'Equations', present: renderedEquations?.length },
+  { id: 'results', label: 'Results', present: results?.rows.length || figures?.length },
+  { id: 'transcript', label: 'Transcript', present: transcriptRows?.length },
+  { id: 'terms', label: 'Key terms', present: terms?.length },
+  { id: 'notes', label: 'Notes on the paper', present: notes?.items.length },
+].filter(({ present }) => present);
+const resultColumns = [
+  { field: 'dataset', label: 'Dataset' },
+  { field: 'setting', label: 'Setting' },
+  { field: 'value', label: 'Result' },
+  { field: 'where', label: 'Where' },
+] as const;
+const treatments = {
+  redrawn: 'Redrawn',
+  'partly-redrawn': 'Partly redrawn',
+  described: 'Described',
+  'not-reproduced': 'Not reproduced',
+  'shown-open-licence': 'Shown under an open licence',
+};
+---
+
+<section class="paper-details" aria-labelledby="paper-title" data-paper-details>
+  <h1 id="paper-title">{paper.title}</h1>
+  <p class="byline num">
+    {paper.authors.join(', ')} · {paper.year}{paper.arxiv && ` · arXiv:${paper.arxiv.id}`}
+  </p>
+  <div class="paper-actions">
+    {source && <a href={source}>Read the paper ↗</a>}
+    {paper.status === 'published' && <button type="button" disabled>Copy link to this moment</button>}
+    <a href={reportErrorHref(paper.slug)}>Report an error</a>
+  </div>
+
+  {!overview && <p>{paper.summary}</p>}
+  {panels.length > 0 && (
+    <div class="detail-tabs" role="tablist" aria-label="About this paper" data-detail-tabs hidden>
+      {panels.map(({ id, label }, index) => (
+        <button type="button" role="tab" id={`paper-tab-${id}`} aria-controls={`paper-panel-${id}`}
+          aria-selected={index === 0} tabindex={index === 0 ? 0 : -1}>{label}</button>
+      ))}
+    </div>
+  )}
+  {panels.map(({ id, label }) => (
+    <section class="detail-panel" id={`paper-panel-${id}`} aria-labelledby={`paper-heading-${id}`}>
+      <h2 id={`paper-heading-${id}`}>{label}</h2>
+
+      {id === 'overview' && overview && (
+        <>
+          {overview.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+          <div class="overview-columns">
+            <div>
+              <h3>What it claims</h3>
+              <ul>{overview.claims.map((claim) => <li>{claim}</li>)}</ul>
+            </div>
+            <div>
+              <h3>What it shows</h3>
+              <ul>{overview.shows.map((finding) => <li>{finding}</li>)}</ul>
+            </div>
+          </div>
+        </>
+      )}
+
+      {id === 'equations' && equations && (
+        <>
+          <p class="panel-lead">{equations.lead}</p>
+          <ol class="equations" role="list">
+            {renderedEquations?.map(({ heading, html, explanation, source: reference, notation }) => (
+              <li>
+                <h3>{heading}</h3>
+                <div class="equation" role="group" aria-label={heading} tabindex="0" set:html={html}></div>
+                <p>{explanation} <span class="reference">{notation === 'ours' && 'Our notation · '}{reference}</span></p>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+
+      {id === 'results' && (
+        <>
+          {results && results.rows.length > 0 && (
+            <>
+              <p class="panel-lead">{results.lead}</p>
+              <div class="results-scroll" role="region" aria-label="Paper results" tabindex="0">
+                <table class="results" role="table">
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      {resultColumns.map(({ field, label }) => (
+                        <th role="columnheader" scope="col" class:list={{ 'result-value': field === 'value' }}>{label}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody role="rowgroup">
+                    {results.rows.map((row) => (
+                      <tr role="row">
+                        {resultColumns.map(({ field, label }) => (
+                          <td role="cell" class:list={{ 'result-value': field === 'value', reference: field === 'where' }}>
+                            <span class="cell-label" aria-hidden="true">{label}</span>{row[field]}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+          {figures && figures.length > 0 && (
+            <>
+              <h3 class="figures-heading">The paper's figures</h3>
+              <ul class="note-list">
+                {figures.map(({ label, title, treatment, note }) => (
+                  <li><strong>{label}, {title}.</strong> <span class="reference">{treatments[treatment]}.</span> {note}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+
+      {id === 'transcript' && (
+        <ol class="transcript" role="list">
+          {transcriptRows?.map(({ t, text, chapterStarts }) => (
+            <li>
+              <button class="num" type="button" disabled>{formatTimestamp(t)}</button>
+              <div>
+                {chapterStarts?.map(({ title }) => <><strong>{title}</strong><br /></>)}
+                {text}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {id === 'terms' && (
+        <dl class="terms">
+          {terms?.map(({ term, definition }) => <><dt>{term}</dt><dd>{definition}</dd></>)}
+        </dl>
+      )}
+
+      {id === 'notes' && notes && (
+        <>
+          <p class="panel-lead">{notes.lead}</p>
+          <ul class="note-list">
+            {notes.items.map(({ title, text }) => <li><strong>{title}.</strong> {text}</li>)}
+          </ul>
+        </>
+      )}
+    </section>
+  ))}
+
+  <footer class="paper-footnote">
+    <p>{paper.footnote && `${paper.footnote} `}Independent, AI-assisted explainer, not reviewed by the authors. Thank you to arXiv for use of its open access interoperability.</p>
+  </footer>
+</section>
+
+<style>
+  .paper-details {
+    max-width: 880px;
+  }
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: clamp(26px, 2.6vw, 38px);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -.025em;
+    text-wrap: balance;
+  }
+
+  p {
+    max-width: 68ch;
+    margin: 0 0 14px;
+  }
+
+  .byline,
+  .panel-lead,
+  .reference {
+    color: var(--mute);
+  }
+
+  .paper-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin-bottom: 32px;
+    font-size: 15px;
+  }
+
+  .paper-actions a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .paper-actions button,
+  .transcript button {
+    color: var(--mute);
+    cursor: default;
+  }
+
+  .detail-tabs {
+    display: flex;
+    gap: 28px;
+    overflow-x: auto;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+
+  .detail-tabs[hidden] {
+    display: none;
+  }
+
+  .detail-tabs button {
+    flex: none;
+    padding: 10px 0 9px;
+    border-bottom: 2px solid transparent;
+    color: var(--mute);
+  }
+
+  .detail-tabs button[aria-selected='true'] {
+    border-color: var(--accent);
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .detail-tabs button:focus-visible,
+  .equation:focus-visible,
+  .results-scroll:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .detail-panel + .detail-panel:not([role='tabpanel']) {
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+  }
+
+  .detail-panel h2 {
+    margin: 0 0 18px;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -.015em;
+  }
+
+  [role='tabpanel'] h2 {
+    display: none;
+  }
+
+  h3 {
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .overview-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px;
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+  }
+
+  .overview-columns ul,
+  .note-list {
+    margin: 0;
+    padding-left: 18px;
+  }
+
+  .overview-columns li {
+    max-width: 52ch;
+    margin-bottom: 8px;
+  }
+
+  .note-list li {
+    max-width: 72ch;
+    margin-bottom: 10px;
+  }
+
+  .figures-heading {
+    margin-top: 32px;
+  }
+
+  .terms {
+    display: grid;
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+    margin: 0;
+  }
+
+  .terms dt,
+  .terms dd {
+    margin: 0;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .terms dt {
+    font-weight: 500;
+  }
+
+  .terms dd {
+    color: var(--mute);
+  }
+
+  .transcript,
+  .equations {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .transcript li {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .transcript li:first-child {
+    padding-top: 0;
+  }
+
+  .transcript button {
+    min-height: 24px;
+    align-self: start;
+    text-align: left;
+  }
+
+  .equations li {
+    padding: 20px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .equations li:first-child {
+    padding-top: 4px;
+  }
+
+  .equations p {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .equation,
+  .results-scroll {
+    overflow-x: auto;
+  }
+
+  .equation {
+    padding: 4px 0 10px;
+    font-size: 18px;
+  }
+
+  .results {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+
+  .results th {
+    padding: 10px 12px 10px 0;
+    border-bottom: 1px solid var(--ink);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .results td {
+    padding: 12px 12px 12px 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+
+  .results .result-value {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .results .reference {
+    font-size: 14px;
+  }
+
+  .cell-label {
+    display: none;
+  }
+
+  .paper-footnote {
+    color: var(--mute);
+    font-size: 14px;
+  }
+
+  @media (max-width: 700px) {
+    .overview-columns,
+    .terms {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .overview-columns {
+      gap: 24px;
+    }
+
+    .terms dt {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .terms dd {
+      padding-top: 4px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .results thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .results tbody tr {
+      display: grid;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .results td {
+      display: grid;
+      grid-template-columns: 6em minmax(0, 1fr);
+      gap: .5em;
+      padding: 3px 0;
+      border: 0;
+    }
+
+    .results .result-value {
+      text-align: left;
+      white-space: normal;
+    }
+
+    .cell-label {
+      display: block;
+      color: var(--mute);
+    }
+  }
+</style>
