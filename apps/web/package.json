@@ -9,9 +9,11 @@
   },
   "dependencies": {
     "@ai-library/design": "workspace:*",
+    "@ai-library/films": "workspace:*",
     "@astrojs/react": "7.1.10",
     "@astrojs/rss": "4.0.20",
     "@astrojs/sitemap": "3.7.7",
+    "@remotion/player": "4.0.549",
     "astro": "7.5.0",
     "cookie": "2.0.2",
     "katex": "0.19.1",

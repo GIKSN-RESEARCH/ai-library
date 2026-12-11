@@ -57,9 +57,10 @@ const videoJson = video ? JSON.stringify(video).replaceAll('<', '\\u003c') : und
       <a href={urls.requests}>Request a paper</a>
     </nav>
   </header>
-  <main class="paper-shell">
+  <main class="paper-shell" data-film-page>
     <div class="rail-slot"><PaperRail papers={papers} activeSlug={id} /></div>
-    <div class="screen-slot"><PaperScreen paper={data} poster={poster} duration={duration} /></div>
+    <div class="screen-slot"><PaperScreen paper={data} poster={poster} duration={duration}
+      canonical={new URL(paperHref(id), siteConfig.url).href} /></div>
     <div class="desk-slot"><PaperDesk paper={data} /></div>
     <div class="details-slot"><PaperDetails paper={data} /></div>
   </main>
@@ -136,6 +137,23 @@ const videoJson = video ? JSON.stringify(video).replaceAll('<', '\\u003c') : und
     margin-top: 28px;
   }
 
+  .paper-shell[data-film-theatre] {
+    grid-template:
+      'screen screen screen' auto
+      'rail details desk' 1fr
+      / var(--rail-left) minmax(0, 1fr) var(--rail-right);
+    row-gap: 28px;
+  }
+
+  [data-film-theatre] .screen-slot {
+    margin: -28px calc(-1 * var(--gutter-app)) 0;
+    background: var(--hov);
+  }
+
+  [data-film-theatre] .details-slot {
+    margin-top: 0;
+  }
+
   @media (max-width: 1280px) {
     .paper-shell {
       grid-template:
@@ -149,6 +167,18 @@ const videoJson = video ? JSON.stringify(video).replaceAll('<', '\\u003c') : und
     .rail-slot {
       position: static;
       margin-bottom: 32px;
+    }
+
+    .paper-shell[data-film-theatre] {
+      grid-template:
+        'screen screen' auto
+        'rail rail' auto
+        'details desk' 1fr
+        / minmax(0, 1fr) var(--rail-right);
+    }
+
+    [data-film-theatre] .rail-slot {
+      margin-bottom: 0;
     }
   }
 
