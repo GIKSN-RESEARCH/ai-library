@@ -1,0 +1,24 @@
+{
+  "name": "ai-library",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26.15.0 <27"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @ai-library/web dev",
+    "build": "pnpm --filter @ai-library/web build",
+    "check": "pnpm --filter @ai-library/web check && pnpm --filter @ai-library/films check && pnpm lint:copy",
+    "films:studio": "pnpm --filter @ai-library/films studio",
+    "films:still": "pnpm --filter @ai-library/films still",
+    "films:render": "pnpm --filter @ai-library/films render",
+    "paper:new": "node scripts/new-paper.mjs",
+    "lint:copy": "node scripts/lint-copy.mjs",
+    "test:links": "node -e \"console.log('Link checking begins in M9')\"",
+    "test:lighthouse": "node -e \"console.log('Lighthouse checks begin in M9')\""
+  },
+  "devDependencies": {
+    "zod": "4.6.7"
+  }
+}

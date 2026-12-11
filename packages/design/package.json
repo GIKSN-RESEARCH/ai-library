@@ -1,0 +1,10 @@
+{
+  "name": "@ai-library/design",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./base.css": "./base.css",
+    "./tokens.css": "./tokens.css",
+    "./film": "./film.ts"
+  }
+}

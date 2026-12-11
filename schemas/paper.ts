@@ -11,7 +11,16 @@ export const Topic = z.object({
   code: TopicCode,
   name: Text,
 });
-export const Topics = z.array(Topic);
+export const Topics = z.array(Topic).refine(
+  (topics) => new Set(topics.map((topic) => topic.code)).size === topics.length,
+  'Topic codes must be unique',
+);
+
+const PaperSlug = z.string().regex(/^[a-z0-9-]+$/);
+export const PaperOrder = z.array(PaperSlug).refine(
+  (slugs) => new Set(slugs).size === slugs.length,
+  'Paper slugs in the order must be unique',
+);
 
 export const Param = z.object({
   id: z.string().regex(/^[a-zA-Z][a-zA-Z0-9]*$/),
@@ -27,12 +36,12 @@ export const Param = z.object({
 export const Correction = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   text: Text,
-  issue: z.string().url().optional(),
+  issue: z.url().optional(),
 });
 
 export const Paper = z
   .object({
-    slug: z.string().regex(/^[a-z0-9-]+$/),
+    slug: PaperSlug,
     code: z.string().regex(/^(TR|TF|EF|FT|RE|VI|GE)-\d{3}$/), // permanent, never recomputed
     topic: TopicCode,
     title: Text,                     // full title as printed
@@ -42,14 +51,14 @@ export const Paper = z
     arxiv: z.object({
       id: z.string().regex(/^\d{4}\.\d{4,5}$|^[a-z-]+\/\d{7}$/),
       version: z.string().regex(/^v\d+$/).optional(), // the version the data was checked against
-    }),
-    paperUrl: z.string().url().optional(), // publisher page when there is no arXiv version
+    }).optional(),
+    paperUrl: z.url().optional(), // publisher page when there is no arXiv version
     summary: Text,                   // one sentence for lists and meta description
     status: z.enum(['in-the-works', 'published']),
-    discussionUrl: z.string().url().optional(), // the GitHub request, if there is one
+    discussionUrl: z.url().optional(), // the GitHub request, if there is one
     // published papers only
     published: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    length: z.string().regex(/^\d+:\d{2}$/).optional(), // film length m:ss
+    length: z.string().regex(/^\d+:[0-5]\d$/, 'Film length must use m:ss').optional(),
     headline: Text.optional(),       // "Dropout: switching off half the network to stop overfitting"
     dek: Text.optional(),            // two or three sentences for the featured slot and RSS
     params: z.array(Param).optional(),
@@ -64,6 +73,9 @@ export const Paper = z
     }
     if (!p.code.startsWith(p.topic + '-')) {
       ctx.addIssue({ code: 'custom', path: ['code'], message: 'code must start with the topic code' });
+    }
+    if (!p.arxiv && !p.paperUrl) {
+      ctx.addIssue({ code: 'custom', path: ['arxiv'], message: 'Add an arXiv ID or a publisher URL' });
     }
   });
 
@@ -134,5 +146,16 @@ export const Notes = z.object({
   lead: Text,
   items: z.array(z.object({ title: Text, text: Text })),
 });
+
+export const paperSectionSchemas = {
+  overview: Overview,
+  chapters: Chapters,
+  transcript: Transcript,
+  equations: Equations,
+  results: Results,
+  figures: Figures,
+  terms: Terms,
+  notes: Notes,
+};
 
 export type PaperT = z.infer<typeof Paper>;

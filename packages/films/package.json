@@ -1,0 +1,22 @@
+{
+  "name": "@ai-library/films",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "studio": "remotion studio src/index.ts",
+    "still": "node ../../scripts/render-film.mjs still",
+    "render": "node ../../scripts/render-film.mjs render"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@remotion/cli": "4.0.549",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "6.0.3"
+  }
+}
