@@ -9,6 +9,7 @@ import PaperRail from '../../components/paper/PaperRail.astro';
 import PaperScreen from '../../components/paper/PaperScreen.astro';
 import Base from '../../layouts/Base.astro';
 import { getCatalogue } from '../../lib/catalogue';
+import { getFilmPoster } from '../../lib/film-media';
 import { paperHref, paperSource } from '../../lib/paper-links';
 import { parseDuration } from '../../lib/paper-time';
 
@@ -26,11 +27,8 @@ const { paper, papers } = Astro.props;
 const { id, data } = paper;
 const { urls, name } = siteConfig;
 const published = data.status === 'published';
-const posterPath = 'media/' + id + '/poster.webp';
 const ogPath = 'media/' + id + '/og.png';
-const poster = published && existsSync(new URL(posterPath, publicDir))
-  ? { src: '/' + posterPath, width: 1600, height: 900 }
-  : undefined;
+const poster = published ? getFilmPoster(id) : undefined;
 const socialImage = published && existsSync(new URL(ogPath, publicDir)) ? '/' + ogPath : undefined;
 const duration = data.length ? parseDuration(data.length) : 0;
 const video = published ? {

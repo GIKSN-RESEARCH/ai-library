@@ -1,7 +1,10 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import dropoutPoster from '../../../../assets/stills/idea.webp';
+import { hasFilm } from '@ai-library/films/registry';
+import type { FeaturedPreviewProps } from '../islands/FeaturedPreview';
+import { getFilmPoster } from '../lib/film-media';
 import { authorByline, paperHref } from '../lib/paper-links';
+import { parseDuration } from '../lib/paper-time';
 import KickerRow from './KickerRow.astro';
 import SmallCaps from './SmallCaps.astro';
 
@@ -13,6 +16,19 @@ interface Props {
 }
 
 const { papers, topics, featured, firstFilm } = Astro.props;
+const film = featured?.data;
+const poster = featured ? getFilmPoster(featured.id) : undefined;
+const preview: FeaturedPreviewProps | undefined = featured && film?.length && hasFilm(featured.id) ? {
+  slug: featured.id,
+  duration: parseDuration(film.length),
+  film: {
+    shortTitle: film.shortTitle,
+    year: film.year,
+    chapters: film.sections.chapters ?? [],
+    transcript: film.sections.transcript ?? [],
+    params: Object.fromEntries(film.params?.map(({ id, default: value }) => [id, value]) ?? []),
+  },
+} : undefined;
 const upcoming = papers.filter(({ data }) => data.status === 'in-the-works');
 const topicNames = new Map(topics.map(({ code, name }) => [code, name]));
 const counts = new Map<string, number>();
@@ -37,12 +53,25 @@ const topicLabel = topics.length === 1 ? 'topic' : 'topics';
 
   {featured && (
     <article class="featured">
-      <KickerRow code={featured.data.code} topic={topicNames.get(featured.data.topic) ?? featured.data.topic} length={featured.data.length} featured />
+      <div class:list={['featured-kicker', { 'with-preview': preview }]}>
+        <KickerRow code={featured.data.code} topic={topicNames.get(featured.data.topic) ?? featured.data.topic} length={featured.data.length} featured />
+        {preview && (
+          <button type="button" class="preview-toggle" hidden data-preview-toggle
+            aria-controls="featured-preview" aria-label="Pause preview">
+            <svg data-preview-icon="play" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10l8-5z" fill="currentColor" /></svg>
+            <svg data-preview-icon="pause" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zm5 0h3v10H9z" fill="currentColor" /></svg>
+          </button>
+        )}
+      </div>
       <a class="feature-screen" href={paperHref(featured.id)} aria-label={`Watch ${featured.data.shortTitle} with sound and chapters`}>
-        {featured.id === 'dropout' ? (
-          <img src={dropoutPoster.src} width={dropoutPoster.width} height={dropoutPoster.height} alt="Still from the Dropout film" fetchpriority="high" />
+        {poster ? (
+          <img src={poster.src} width={poster.width} height={poster.height} alt="" fetchpriority="high" />
         ) : (
           <span>{featured.data.shortTitle}</span>
+        )}
+        {preview && (
+          <div id="featured-preview" class="feature-player" inert aria-hidden="true"
+            data-featured-preview={JSON.stringify(preview)}></div>
         )}
       </a>
       <h2><a href={paperHref(featured.id)}>{featured.data.headline ?? featured.data.title}</a></h2>
@@ -97,6 +126,14 @@ const topicLabel = topics.length === 1 ? 'topic' : 'topics';
   </aside>
 </section>
 
+<script>
+  import { scheduleFeaturedPreview } from '../scripts/featured-preview';
+
+  const mount = document.querySelector<HTMLElement>('[data-featured-preview]');
+  const toggle = document.querySelector<HTMLButtonElement>('[data-preview-toggle]');
+  if (mount && toggle) scheduleFeaturedPreview(mount, toggle);
+</script>
+
 <style>
   .front-page {
     display: grid;
@@ -150,7 +187,35 @@ const topicLabel = topics.length === 1 ? 'topic' : 'topics';
     margin: 0;
   }
 
+  .featured-kicker.with-preview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24px;
+    align-items: center;
+    gap: 4px;
+    min-height: 24px;
+  }
+
+  .preview-toggle {
+    width: 24px;
+    height: 24px;
+    border-radius: var(--r-ctl);
+  }
+
+  .preview-toggle svg {
+    margin: auto;
+  }
+
+  .preview-toggle:hover {
+    background: var(--hov);
+  }
+
+  .preview-toggle[data-preview-playing] [data-preview-icon='play'],
+  .preview-toggle:not([data-preview-playing]) [data-preview-icon='pause'] {
+    display: none;
+  }
+
   .feature-screen {
+    position: relative;
     display: grid;
     aspect-ratio: 16 / 9;
     margin: 18px 0 22px;
@@ -158,18 +223,50 @@ const topicLabel = topics.length === 1 ? 'topic' : 'topics';
     place-items: center;
     border-radius: var(--r-screen);
     background: var(--scr);
+    container-type: inline-size;
   }
 
-  .feature-screen img {
+  .feature-screen > img {
     width: 100%;
     height: 100%;
     object-fit: contain;
     filter: grayscale(1);
   }
 
-  .feature-screen span {
+  @media (prefers-color-scheme: dark) {
+    .feature-screen > img {
+      filter: grayscale(1) invert(1) contrast(.92);
+    }
+  }
+
+  .feature-screen > span {
     font-size: clamp(26px, 4vw, 60px);
     font-weight: 700;
+  }
+
+  .feature-player {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .feature-player :global([data-preview-caption]) {
+    position: absolute;
+    inset: auto 6% 6%;
+    margin: 0;
+    color: var(--sink);
+    font-size: clamp(12px, 2cqw, 21px);
+    line-height: 1.35;
+    text-align: center;
+    text-wrap: balance;
+    text-shadow: 0 0 8px var(--scr), 0 0 4px var(--scr);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .preview-toggle,
+    .feature-player {
+      display: none;
+    }
   }
 
   .featured h2 {
@@ -300,6 +397,10 @@ const topicLabel = topics.length === 1 ? 'topic' : 'topics';
   }
 
   @media (max-width: 760px) {
+    .featured-kicker.with-preview :global(.kicker-row) {
+      column-gap: 8px;
+    }
+
     .front-page,
     .front-page.with-feature {
       grid-template-columns: minmax(0, 1fr);
