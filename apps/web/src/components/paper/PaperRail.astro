@@ -1,0 +1,169 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { authorByline, paperHref } from '../../lib/paper-links';
+
+interface Props {
+  papers: CollectionEntry<'papers'>[];
+  activeSlug: string;
+}
+
+const { papers, activeSlug } = Astro.props;
+---
+
+<nav class="paper-rail" aria-label="Papers" data-paper-rail>
+  <h2>Papers</h2>
+  <label class="rail-search" data-rail-search hidden>
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6" />
+      <path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+    </svg>
+    <span class="visually-hidden">Search papers</span>
+    <input type="search" placeholder="Search" autocomplete="off" />
+  </label>
+  <ol class="rail-list" role="list">
+    {papers.map(({ id, data }) => (
+      <li data-rail-item={[data.title, data.shortTitle, ...data.authors, data.year].join(' ')}>
+        <a href={paperHref(id)} aria-current={id === activeSlug ? 'page' : undefined}>
+          <span class="rail-title">{data.title}</span>
+          <span class="rail-meta num">
+            {authorByline(data.authors)} · {data.year}{data.status === 'in-the-works' ? ' · Soon' : ''}
+          </span>
+        </a>
+      </li>
+    ))}
+  </ol>
+  <p class="rail-empty" role="status" data-rail-empty hidden>No papers match.</p>
+</nav>
+
+<style>
+  .paper-rail {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 40px);
+  }
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .rail-search {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    color: var(--mute);
+  }
+
+  .rail-search[hidden] {
+    display: none;
+  }
+
+  .rail-search:focus-within {
+    border-color: var(--accent);
+  }
+
+  .rail-search svg {
+    flex-shrink: 0;
+  }
+
+  input {
+    flex: 1;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+  }
+
+  input::placeholder {
+    color: var(--mute);
+  }
+
+  .rail-list {
+    overflow: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rail-list a {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr);
+    gap: 0 6px;
+    padding: 10px 0;
+  }
+
+  .rail-list a:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .rail-list a::before {
+    width: 6px;
+    height: 6px;
+    margin-top: 8px;
+    border-radius: 50%;
+    content: '';
+  }
+
+  .rail-list a[aria-current]::before {
+    background: var(--accent);
+  }
+
+  .rail-list a:hover .rail-title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .rail-title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .rail-meta {
+    grid-column: 2;
+    margin-top: 2px;
+    color: var(--mute);
+    font-size: 13px;
+  }
+
+  .rail-empty {
+    margin: 0;
+    padding-block: 10px;
+    color: var(--mute);
+    font-size: 14px;
+  }
+
+  @media (max-width: 1280px) {
+    .paper-rail {
+      max-height: none;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h2,
+    .rail-search {
+      display: none;
+    }
+
+    .rail-list {
+      display: flex;
+      gap: 28px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+    }
+
+    li {
+      flex: 0 0 220px;
+      scroll-snap-align: start;
+    }
+  }
+</style>

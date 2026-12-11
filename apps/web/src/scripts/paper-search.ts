@@ -4,6 +4,8 @@ export interface PaperSearchEntry {
   text: string;
 }
 
+export const normalisePaperSearch = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+
 export function connectPaperSearch() {
   const tabs = document.querySelector<HTMLElement>('[data-paper-tabs]');
   const form = document.querySelector<HTMLFormElement>('[data-paper-search]');
@@ -28,8 +30,7 @@ export function connectPaperSearch() {
   const persistInUrl = form.hasAttribute('data-url-filters');
   let selectedTopic = 'all';
 
-  const normalise = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
-  const entries = paperIndex.map((entry) => ({ ...entry, text: normalise(entry.text) }));
+  const entries = paperIndex.map((entry) => ({ ...entry, text: normalisePaperSearch(entry.text) }));
 
   const selectTopic = (topic: string) => {
     selectedTopic = topicNames.has(topic) ? topic : 'all';
@@ -40,7 +41,7 @@ export function connectPaperSearch() {
 
   const update = () => {
     const query = input.value.trim();
-    const terms = normalise(query).split(/\s+/).filter(Boolean);
+    const terms = normalisePaperSearch(query).split(/\s+/).filter(Boolean);
     let visible = 0;
 
     for (const entry of entries) {
