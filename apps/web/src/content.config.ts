@@ -43,6 +43,9 @@ function libraryLoader(collection: keyof ReturnType<typeof readLibrary>): Loader
 
 export const collections = {
   papers: defineCollection({ loader: libraryLoader('papers'), schema: PaperRecord }),
-  topics: defineCollection({ loader: libraryLoader('topics'), schema: Topic }),
+  topics: defineCollection({
+    loader: libraryLoader('topics'),
+    schema: Topic.extend({ position: z.number().int().nonnegative() }),
+  }),
   order: defineCollection({ loader: libraryLoader('order'), schema: z.object({ slugs: PaperOrder }) }),
 };

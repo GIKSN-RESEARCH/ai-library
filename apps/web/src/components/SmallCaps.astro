@@ -1,0 +1,11 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'span'> {
+  as?: 'span' | 'div';
+}
+
+const { as: Tag = 'span', class: className, ...attrs } = Astro.props;
+---
+
+<Tag {...attrs} class:list={['cap', className]}><slot /></Tag>
