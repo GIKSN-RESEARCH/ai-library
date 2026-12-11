@@ -1,0 +1,53 @@
+---
+import '@ai-library/design/tokens.css';
+import '@ai-library/design/base.css';
+import { getEntries, getEntry } from 'astro:content';
+
+const order = await getEntry('order', 'index');
+if (!order) throw new Error('The paper order could not be loaded');
+
+const papers = await getEntries(order.data.slugs.map((id) => ({ collection: 'papers', id })));
+---
+
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Library</title>
+  </head>
+  <body>
+    <main>
+      <h1>AI Library</h1>
+      <ul role="list" aria-label="Papers">
+        {papers.map(({ data }) => <li>{data.title}</li>)}
+      </ul>
+    </main>
+  </body>
+</html>
+
+<style>
+  main {
+    max-width: 48rem;
+    margin-inline: auto;
+    padding: 3rem var(--gutter);
+  }
+
+  h1 {
+    margin: 0 0 1.5rem;
+    font-size: clamp(2.25rem, 5vw, 3rem);
+    line-height: 1;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-bottom: 1px solid var(--line);
+  }
+
+  li {
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--line);
+  }
+</style>

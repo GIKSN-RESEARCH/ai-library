@@ -1,0 +1,26 @@
+{
+  "name": "@ai-library/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@ai-library/design": "workspace:*",
+    "@astrojs/react": "7.1.10",
+    "@astrojs/sitemap": "3.7.7",
+    "astro": "7.5.0",
+    "cookie": "2.0.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "6.0.3"
+  }
+}
