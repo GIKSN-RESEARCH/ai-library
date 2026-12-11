@@ -1,0 +1,20 @@
+{
+  "slug": "resnet",
+  "code": "VI-001",
+  "topic": "VI",
+  "title": "Deep Residual Learning for Image Recognition",
+  "shortTitle": "ResNet",
+  "authors": [
+    "Kaiming He",
+    "Xiangyu Zhang",
+    "Shaoqing Ren",
+    "Jian Sun"
+  ],
+  "year": 2015,
+  "arxiv": {
+    "id": "1512.03385"
+  },
+  "summary": "Skip connections let each block learn a residual, which makes networks with over a hundred layers trainable.",
+  "status": "in-the-works",
+  "corrections": []
+}

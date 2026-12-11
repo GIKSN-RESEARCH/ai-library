@@ -1,0 +1,59 @@
+{
+  "lead": "Every result the paper reports as a number. Lower is better throughout.",
+  "rows": [
+    {
+      "dataset": "MNIST",
+      "setting": "Best earlier backprop, no pretraining, weight sharing or enhanced data",
+      "value": "160 errors",
+      "where": "Main text, Fig. 1"
+    },
+    {
+      "dataset": "MNIST",
+      "setting": "50% dropout with the weight cap",
+      "value": "about 130",
+      "where": "Main text"
+    },
+    {
+      "dataset": "MNIST",
+      "setting": "Also dropping 20% of pixels",
+      "value": "about 110",
+      "where": "Main text"
+    },
+    {
+      "dataset": "MNIST",
+      "setting": "Pretrained DBN (784-500-500-2000), standard vs dropout fine-tuning",
+      "value": "118 vs 92",
+      "where": "Appendix A.2"
+    },
+    {
+      "dataset": "MNIST",
+      "setting": "Pretrained DBM, standard vs dropout fine-tuning (five runs: 83, 79, 78, 78, 77)",
+      "value": "about 94 vs 79",
+      "where": "Main text, Appendix A.2"
+    },
+    {
+      "dataset": "TIMIT",
+      "setting": "4 hidden layers of 4,000 units, 21 input frames, 185 outputs merged to 39 classes",
+      "value": "22.7% vs 19.7%",
+      "where": "Main text, Appendix B"
+    },
+    {
+      "dataset": "Reuters",
+      "setting": "50 classes, 402,738 documents, 2,000 word features",
+      "value": "31.05% vs 29.62%",
+      "where": "Main text, Appendix C"
+    },
+    {
+      "dataset": "CIFAR-10",
+      "setting": "Best earlier without transformed data / their net without dropout / dropout in the last hidden layer",
+      "value": "18.5% / 16.6% / 15.6%",
+      "where": "Main text, Appendices D and G"
+    },
+    {
+      "dataset": "ImageNet",
+      "setting": "2010 winner / earlier state of the art / single net without dropout / 50% dropout",
+      "value": "47.2% / 45.7% / 48.6% / 42.4%",
+      "where": "Main text, Appendices E and H"
+    }
+  ]
+}

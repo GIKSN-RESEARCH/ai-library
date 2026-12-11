@@ -1,0 +1,24 @@
+{
+  "slug": "attention",
+  "code": "TF-001",
+  "topic": "TF",
+  "title": "Attention Is All You Need",
+  "shortTitle": "Transformer",
+  "authors": [
+    "Ashish Vaswani",
+    "Noam Shazeer",
+    "Niki Parmar",
+    "Jakob Uszkoreit",
+    "Llion Jones",
+    "Aidan N. Gomez",
+    "Łukasz Kaiser",
+    "Illia Polosukhin"
+  ],
+  "year": 2017,
+  "arxiv": {
+    "id": "1706.03762"
+  },
+  "summary": "A sequence model built only from attention, with no recurrence or convolution, that trains faster and translates better.",
+  "status": "in-the-works",
+  "corrections": []
+}

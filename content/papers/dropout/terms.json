@@ -1,0 +1,26 @@
+[
+  {
+    "term": "Co-adaptation",
+    "definition": "Hidden units that are only useful in combination with specific other units."
+  },
+  {
+    "term": "Thinned network",
+    "definition": "What is left of the network after units are dropped for one training case."
+  },
+  {
+    "term": "Mean network",
+    "definition": "The full network used at test time, with every hidden unit's outgoing weights halved."
+  },
+  {
+    "term": "Weight cap",
+    "definition": "An upper bound on the length of each hidden unit's incoming weight vector, used instead of a weight penalty. Later called a max-norm constraint."
+  },
+  {
+    "term": "Bagging",
+    "definition": "Training many models on resampled data and averaging them. The paper calls dropout an extreme form of it."
+  },
+  {
+    "term": "Geometric mean",
+    "definition": "Multiplying probabilities and taking the root, rather than adding them. The mean network matches it exactly in the one-hidden-layer softmax case."
+  }
+]

@@ -1,0 +1,62 @@
+/* AI Library design tokens.
+   Light values come from the approved prototypes. Dark values come from the paper page prototype.
+   The accent is the ink colour by decision (DECISIONS.md). Do not add colours here without a decision. */
+
+:root {
+  color-scheme: light dark;
+
+  /* surfaces and text */
+  --bg: light-dark(#FFFFFF, #0B0B0C);
+  --ink: light-dark(#0B0B0C, #EDEDEF);
+  --body: light-dark(#3A3B42, #C9C9CF);
+  --mute: light-dark(#62636B, #A0A0A8);
+  --faint: light-dark(#A6A6AE, #5C5C64);      /* decorative only, never for text people must read */
+  --line: light-dark(#E7E7EA, #26262B);       /* hairlines */
+  --dash: light-dark(#D7D7DC, #34343A);       /* dashed rules */
+  --hov: light-dark(#F5F5F6, #17171A);        /* hover fill, segmented control track */
+
+  /* accent (monochrome) */
+  --accent: var(--ink);
+  --on-accent: var(--bg);
+  --accent-hover: color-mix(in srgb, var(--accent) 86%, var(--bg));
+  --tint: color-mix(in srgb, var(--accent) 6%, var(--bg)); /* selected tab, row hover */
+
+  /* the film screen */
+  --scr: light-dark(#F5F5F6, #141416);        /* screen background */
+  --sink: light-dark(#0B0B0C, #F2F2F4);       /* ink on the screen */
+  --smute: light-dark(#62636B, #A6A6AE);
+  --sline: light-dark(#DEDEE2, #2C2C32);
+  --schip: light-dark(#FFFFFF, #1E1E22);
+  --sback: light-dark(#8A8A92, #9C9CA4);
+
+  /* type */
+  --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* radii: square layout, small radii only where listed */
+  --r-screen: 4px;
+  --r-ctl: 9px;
+  --r-seg: 12px;
+  --r-menu: 12px;
+  --r-tip: 6px;
+  --r-pill: 999px;   /* switches only */
+
+  /* the only two shadows allowed */
+  --shadow-menu: 0 0 0 1px var(--line), 0 12px 32px -12px rgb(11 11 12 / 0.25);
+  --shadow-seg: 0 0 0 1px var(--line), 0 1px 2px rgb(11 11 12 / 0.1);
+
+  /* layout */
+  --wrap: 1360px;
+  --gutter: max(2.8vw, 20px);          /* landing */
+  --gutter-app: max(2vw, 16px);        /* paper page */
+  --rail-left: 248px;
+  --rail-right: 300px;
+
+  /* motion */
+  --t-fast: 0.12s;
+  --t-ui: 0.2s;
+  --t-cap: 0.25s;
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

@@ -1,0 +1,61 @@
+{
+  "lead": "Every formula the method relies on. Where the paper states something in words, we write it out and mark it as our notation.",
+  "items": [
+    {
+      "heading": "Dropping units",
+      "tex": "r_j \\sim \\mathrm{Bernoulli}(1-p),\\qquad \\tilde h_j = r_j\\, h_j",
+      "explanation": "Each hidden unit is kept with probability 1 − p, fresh for every training case. p = 0.5 for hidden units; 20% of inputs are dropped on MNIST.",
+      "source": "Main text",
+      "notation": "ours"
+    },
+    {
+      "heading": "Test time: the mean network",
+      "tex": "W^{\\text{test}}_{\\text{out}} = \\tfrac{1}{2}\\, W_{\\text{out}}",
+      "explanation": "All hidden units are kept and their outgoing weights are halved.",
+      "source": "Main text",
+      "notation": "ours"
+    },
+    {
+      "heading": "Why halving works",
+      "tex": "P_{\\text{mean}}(y \\mid x) \\;\\propto\\; \\prod_{m=1}^{2^{N}} P_m(y \\mid x)^{1/2^{N}}",
+      "explanation": "For one hidden layer of N units with a softmax output, the mean network equals the normalised geometric mean of the label distributions of all 2^N thinned networks.",
+      "source": "Main text",
+      "notation": "ours"
+    },
+    {
+      "heading": "Weight cap instead of a penalty",
+      "tex": "\\lVert \\mathbf w \\rVert^{2} \\le l,\\qquad \\text{if violated: } \\mathbf w \\leftarrow \\mathbf w\\,\\frac{\\sqrt l}{\\lVert \\mathbf w \\rVert}",
+      "explanation": "Applied to each hidden unit's incoming weights. l = 15 on MNIST, chosen by cross-validation.",
+      "source": "Main text and Appendix A.1",
+      "notation": "paper"
+    },
+    {
+      "heading": "Update rule",
+      "tex": "\\Delta w^{t} = p^{t}\\,\\Delta w^{t-1} - (1-p^{t})\\,\\epsilon^{t}\\,\\langle \\nabla_{w} L \\rangle,\\qquad w^{t} = w^{t-1} + \\Delta w^{t}",
+      "explanation": "Stochastic gradient descent with momentum, minibatches of 100, cross-entropy loss.",
+      "source": "Appendix A.1",
+      "notation": "paper"
+    },
+    {
+      "heading": "Learning rate schedule",
+      "tex": "\\epsilon^{t} = \\epsilon_{0}\\, f^{\\,t},\\qquad \\epsilon_{0} = 10,\\; f = 0.998",
+      "explanation": "Decays every epoch, over 3,000 epochs, with no weight decay.",
+      "source": "Appendix A.1",
+      "notation": "paper"
+    },
+    {
+      "heading": "Momentum schedule",
+      "tex": "p^{t} = \\begin{cases} \\frac{t}{T}\\, p_{f} + \\left(1-\\frac{t}{T}\\right) p_{i} & t < T \\\\ p_{f} & t \\ge T \\end{cases}\\qquad p_i = 0.5,\\; p_f = 0.99,\\; T = 500",
+      "explanation": "Written as the text describes it: 0.5 rising linearly to 0.99 over 500 epochs. The printed formula has p_i and p_f the other way round.",
+      "source": "Appendix A.1",
+      "notation": "ours"
+    },
+    {
+      "heading": "Convolutional nets (CIFAR-10, ImageNet)",
+      "tex": "a = \\max(0, z),\\qquad a^{i}_{x,y} \\leftarrow \\frac{a^{i}_{x,y}}{\\Big(1 + \\alpha \\sum_{j=i-N/2}^{i+N/2} \\big(a^{j}_{x,y}\\big)^{2}\\Big)^{\\beta}}",
+      "explanation": "Rectified units and local response normalisation (N = 9, α = 0.001, β = 0.75 on CIFAR-10), trained with momentum 0.9 in batches of 128.",
+      "source": "Appendix F",
+      "notation": "paper"
+    }
+  ]
+}

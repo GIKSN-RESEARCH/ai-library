@@ -1,0 +1,57 @@
+[
+  {
+    "title": "Dropout",
+    "start": 0,
+    "source": "Abstract"
+  },
+  {
+    "title": "The problem",
+    "start": 7,
+    "source": "Abstract"
+  },
+  {
+    "title": "Co-adaptation",
+    "start": 17,
+    "source": "Abstract"
+  },
+  {
+    "title": "The mask",
+    "start": 27,
+    "source": "Main text"
+  },
+  {
+    "title": "Survivors learn",
+    "start": 41,
+    "source": "Main text"
+  },
+  {
+    "title": "Weight cap",
+    "start": 51,
+    "source": "Main text and Appendix A.1"
+  },
+  {
+    "title": "Training recipe",
+    "start": 65,
+    "source": "Appendix A.1"
+  },
+  {
+    "title": "Test time",
+    "start": 77,
+    "source": "Main text"
+  },
+  {
+    "title": "Why it works",
+    "start": 86,
+    "source": "Main text"
+  },
+  {
+    "title": "MNIST results",
+    "start": 99,
+    "source": "Fig. 1, main text and Appendix A"
+  },
+  {
+    "title": "Across benchmarks",
+    "start": 111,
+    "source": "Main text and Appendices B to E"
+  }
+]

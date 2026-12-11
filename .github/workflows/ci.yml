@@ -1,0 +1,39 @@
+# Runs on every pull request. Free on standard runners in a public repository.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest   # standard runner only; larger runners are paid
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check repository contents
+        id: layout
+        env:
+          WORKSPACE_HASH: ${{ hashFiles('package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', '.nvmrc') }}
+        run: |
+          if [ -n "$WORKSPACE_HASH" ]; then
+            echo 'workspace=true' >> "$GITHUB_OUTPUT"
+          else
+            node scripts/lint-copy.mjs
+          fi
+      - uses: pnpm/action-setup@v4
+        if: steps.layout.outputs.workspace == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.layout.outputs.workspace == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Check the workspace
+        if: steps.layout.outputs.workspace == 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm lint:copy
+          pnpm check
+          pnpm build
+          pnpm test:links
+          pnpm test:lighthouse

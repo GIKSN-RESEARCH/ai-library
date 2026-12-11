@@ -1,0 +1,24 @@
+{
+  "slug": "lora",
+  "code": "FT-001",
+  "topic": "FT",
+  "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+  "shortTitle": "LoRA",
+  "authors": [
+    "Edward J. Hu",
+    "Yelong Shen",
+    "Phillip Wallis",
+    "Zeyuan Allen-Zhu",
+    "Yuanzhi Li",
+    "Shean Wang",
+    "Lu Wang",
+    "Weizhu Chen"
+  ],
+  "year": 2021,
+  "arxiv": {
+    "id": "2106.09685"
+  },
+  "summary": "Fine-tune a large model by training small low-rank updates next to frozen weights instead of every parameter.",
+  "status": "in-the-works",
+  "corrections": []
+}

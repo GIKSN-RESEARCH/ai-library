@@ -1,0 +1,32 @@
+name: Report an error
+description: Something on a paper page or in a film is wrong or unclear.
+title: "[Error] "
+labels: ["correction"]
+body:
+  - type: input
+    id: paper
+    attributes:
+      label: Paper
+      description: Filled in for you when you use the link on the paper page.
+      placeholder: dropout
+    validations:
+      required: true
+  - type: input
+    id: time
+    attributes:
+      label: Time in the film, if it is in the film
+      placeholder: "1:05"
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [Film, Overview, Equations, Results, Transcript, Key terms, Notes on the paper, Something else]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong
+      description: Quote what the page says and what the paper says, with the paper's section, table or equation number.
+    validations:
+      required: true

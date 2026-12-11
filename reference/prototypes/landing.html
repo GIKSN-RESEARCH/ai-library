@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Library · AI research, explained as short animated films</title>
+<meta name="description" content="A GIKSN Research project. AI research papers explained as short animated films: the problem, the method, the maths and the results.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light;--accent:#0B0B0C;--on-accent:#FFFFFF;--blue:var(--accent);--blue2:color-mix(in srgb,var(--accent) 84%,#000);--tint:color-mix(in srgb,var(--accent) 8%,#fff);--ink:#0B0B0C;--mute:#62636B;--line:#E7E7EA;--dash:#D7D7DC;--scr:#F5F5F6;--body:#3A3B42}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;border-top:3px solid var(--blue)}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.w{max-width:1360px;margin:0 auto;padding:0 max(2.8vw,20px)}
+.cap{font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.ul{border-bottom:1px solid currentColor;padding-bottom:1px}
+.ul:hover{color:var(--blue)}
+
+/* utility row */
+.util{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:48px;border-bottom:1px solid var(--line)}
+.util .r{justify-self:end;display:flex;gap:22px}
+.util .r a{color:var(--mute)}.util .r a:hover{color:var(--blue)}
+.mark{display:grid;grid-template-columns:repeat(3,6px);grid-auto-rows:6px;gap:0}
+.mark i{background:var(--ink)}.mark i.b{background:var(--blue)}.mark i.o{background:transparent}
+
+/* masthead */
+.mast{text-align:center;padding:40px 0 30px}
+.word{margin:0;font-size:clamp(46px,9.6vw,148px);line-height:.9;font-weight:800;letter-spacing:-.045em;text-transform:uppercase}
+.word span{color:var(--blue)}
+.tagl{margin:18px auto 0;font-size:clamp(16px,1.5vw,20px);color:var(--mute);max-width:60ch}
+
+/* tabs */
+.tabs{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tabs ul{list-style:none;margin:0 auto;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+.tabs li+li{border-left:1px solid var(--line)}
+.tabs button{all:unset;box-sizing:border-box;display:block;width:100%;height:46px;text-align:center;cursor:pointer;font-size:13px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.tabs button:hover{background:var(--scr)}
+.tabs button[aria-pressed=true]{background:var(--tint);color:var(--blue)}
+.tabs button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.tabs b{font-weight:500;color:var(--mute);margin-left:6px;letter-spacing:0}
+
+/* search */
+.find{padding:40px 0 34px;border-bottom:1px solid var(--line)}
+.sbox{display:flex;margin-top:12px;border:1px solid var(--line);height:52px}
+.sbox label{display:flex;align-items:center;flex:1;min-width:0;padding:0 18px;gap:14px;color:var(--mute)}
+.sbox input{all:unset;flex:1;min-width:0;font-size:16px;color:var(--ink)}
+.sbox input::placeholder{color:var(--mute)}
+.sbox button{all:unset;cursor:pointer;padding:0 32px;background:var(--blue);color:var(--on-accent);font-size:13px;font-weight:500;letter-spacing:.14em;text-transform:uppercase}
+.sbox button:hover{background:var(--blue2)}
+.sbox:focus-within{border-color:var(--blue)}
+.browse{margin-top:12px;display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.browse a{color:var(--ink)}
+
+/* front page */
+.front{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1.15fr);border-bottom:1px solid var(--line)}
+.front>*{padding:40px 0}
+.front>.c{padding:40px 36px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.front>.l{padding-right:36px}.front>.rr{padding-left:36px}
+.blurb{font-size:19px;line-height:1.5;margin:14px 0 18px;letter-spacing:-.005em}
+.stats{margin:28px 0 0;border-top:1px dashed var(--dash)}
+.stats div{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px dashed var(--dash)}
+.stats dt{font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.stats dd{margin:0;font-variant-numeric:tabular-nums}
+.kick{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.kick .cap{color:var(--blue)}
+.box{font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--line);padding:2px 7px;color:var(--ink)}
+.box.b{border-color:var(--blue);color:var(--blue)}
+.screen{position:relative;aspect-ratio:16/9;background:var(--scr);margin:18px 0 22px;overflow:hidden}
+.screen iframe,.screen img{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.hit{position:absolute;inset:0;z-index:1}
+.fh{margin:0;font-size:clamp(30px,3vw,44px);line-height:1.05;letter-spacing:-.03em;font-weight:600}
+.fh a:hover{color:var(--blue)}
+.dek{margin:14px 0 18px;color:var(--body);font-size:17px;line-height:1.6}
+.by{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.by .go{color:var(--blue)}
+.rr h3{margin:12px 0 4px;font-size:22px;letter-spacing:-.015em;font-weight:600}
+.rr .hint{margin:0 0 14px;color:var(--mute);font-size:15px}
+.next{list-style:none;margin:12px 0 30px;padding:0;border-top:1px dashed var(--dash)}
+.next li a{display:block;padding:12px 0;border-bottom:1px dashed var(--dash)}
+.next li a:hover .tt{color:var(--blue)}
+.next .tt{display:block;font-weight:500;line-height:1.35}
+.next .mm{display:block;font-size:13px;color:var(--mute);margin-top:3px}
+.topics{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.topics button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:44px 1fr auto;width:100%;padding:11px 8px;border-bottom:1px solid var(--line);align-items:baseline}
+.topics button:hover{background:var(--tint)}
+.topics .co{font-size:12px;font-weight:500;letter-spacing:.12em;color:var(--blue)}
+.topics .ct{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.rhead{display:flex;justify-content:space-between;align-items:baseline}
+
+/* the list */
+.listw{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0;border-bottom:1px solid var(--line)}
+.listw>.main{padding:56px 40px 64px 0;border-right:1px solid var(--line)}
+.listw>.side{padding:56px 0 64px 36px}
+.lh{display:flex;justify-content:space-between;align-items:end;margin-bottom:18px}
+.lh h2{margin:6px 0 0;font-size:38px;letter-spacing:-.03em;font-weight:600;line-height:1}
+.showing{margin:0 0 6px;font-size:14px;color:var(--mute)}
+.items{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.it{display:grid;grid-template-columns:52px minmax(0,1fr) 170px;gap:24px;padding:26px 0;border-bottom:1px solid var(--line)}
+.it .n{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;padding-top:3px}
+.it h3{margin:8px 0 6px;font-size:22px;line-height:1.2;letter-spacing:-.015em;font-weight:600}
+.it a:hover h3{color:var(--blue)}
+.it p{margin:0;color:var(--body);max-width:68ch}
+.it .meta{text-align:right;font-size:14px;color:var(--mute);line-height:1.7}
+.it .meta .st{display:block;margin-top:4px;font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+.it.on .meta .st{color:var(--blue)}
+.it.soon h3{color:var(--body);font-weight:500}
+.empty{padding:28px 0;color:var(--mute);border-bottom:1px solid var(--line)}
+.empty a{color:var(--blue)}
+.side h4{margin:0 0 12px}
+.side .sec{padding-bottom:28px;margin-bottom:28px;border-bottom:1px dashed var(--dash)}
+.side p{margin:0 0 12px;color:var(--body);font-size:15px}
+.side dl{margin:0}
+.side dl div{display:grid;grid-template-columns:1fr auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.side dt{font-weight:500}.side dd{margin:0;color:var(--mute);text-align:right}
+
+/* closing */
+.close{padding:72px 0 80px;text-align:center;border-bottom:1px solid var(--line)}
+.close h2{margin:0 0 40px;font-size:clamp(34px,4.8vw,72px);line-height:.95;font-weight:800;letter-spacing:-.04em;text-transform:uppercase}
+.close h2 span{color:var(--blue)}
+.two{display:grid;grid-template-columns:1fr 1fr;max-width:980px;margin:0 auto}
+.two>div{padding:8px 40px}.two>div+div{border-left:1px solid var(--line)}
+.two h3{margin:10px 0 10px;font-size:22px;letter-spacing:-.015em;font-weight:600}
+.two p{margin:0 auto 18px;color:var(--body);max-width:40ch}
+.two .links{display:flex;flex-direction:column;gap:8px;align-items:center}
+
+footer .fg{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px;padding:48px 0 36px}
+footer .fw{font-weight:800;font-size:22px;letter-spacing:-.03em;text-transform:uppercase}
+footer .fw span{color:var(--blue)}
+footer p{margin:10px 0 0;color:var(--mute);font-size:14px;max-width:36ch}
+footer ul{list-style:none;margin:12px 0 0;padding:0;font-size:14px}
+footer li{padding:3px 0}footer li a:hover{color:var(--blue)}
+footer .fb{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:18px 0 28px;border-top:1px solid var(--line)}
+
+@media (max-width:1100px){
+  .front{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .front>.c{grid-column:1/-1;order:-1;border-left:0;border-right:0;border-bottom:1px solid var(--line);padding:36px 0}
+  .front>.l{padding-right:28px;border-right:1px solid var(--line)}.front>.rr{padding-left:28px}
+  .listw{grid-template-columns:minmax(0,1fr)}.listw>.main{border-right:0;padding-right:0}.listw>.side{padding:0 0 56px;display:grid;grid-template-columns:1fr 1fr;gap:32px}.side .sec{border:0;margin:0}
+}
+@media (max-width:760px){
+  .util{grid-template-columns:auto 1fr}.util .l{display:none}.util .mark{justify-self:start}
+  .util .r a:not(:last-child){display:none}
+  .tabs{overflow-x:auto;scrollbar-width:none}.tabs ul{grid-template-columns:repeat(8,auto);width:max-content}.tabs button{padding:0 18px}
+  .front{grid-template-columns:minmax(0,1fr)}.front>.l{border-right:0;padding-right:0;border-bottom:1px solid var(--line)}.front>.rr{padding-left:0}
+  .sbox button{padding:0 18px}
+  .it{grid-template-columns:minmax(0,1fr);gap:6px}.it .n{display:none}.it .meta{text-align:left}
+  .listw>.side{grid-template-columns:1fr}
+  .two{grid-template-columns:1fr}.two>div+div{border-left:0;border-top:1px solid var(--line);margin-top:24px;padding-top:32px}
+  footer .fg{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="w">
+  <header>
+    <div class="util">
+      <span class="cap l">A GIKSN Research project</span>
+      <a class="mark" href="index.html" aria-label="AI Library home"><i></i><i class="o"></i><i class="o"></i><i></i><i></i><i class="o"></i><i></i><i></i><i class="b"></i><i></i><i></i><i class="o"></i><i></i><i class="o"></i><i class="o"></i></a>
+      <nav class="r cap" aria-label="Site"><a class="ul" href="https://www.giksn.com">GIKSN ↗</a><a class="ul" href="#">RSS</a><a class="ul" href="https://github.com/">Request a paper →</a></nav>
+    </div>
+    <div class="mast">
+      <h1 class="word">AI <span>Library</span></h1>
+      <p class="tagl">AI research, explained as short animated films. Starting with the papers: the problem, the method, the maths and the results.</p>
+    </div>
+  </header>
+</div>
+
+<nav class="tabs" aria-label="Topics"><div class="w"><ul id="tabs"></ul></div></nav>
+
+<main class="w">
+  <section class="find" aria-label="Find a paper">
+    <label class="cap" for="q">Find a paper</label>
+    <form class="sbox" id="sf" role="search">
+      <label for="q"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M14 14l4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Search by title, author or year" autocomplete="off"></label>
+      <button type="submit">Search</button>
+    </form>
+    <div class="browse cap"><span>Or browse:</span><a class="ul" href="#list">All papers →</a><a class="ul" href="paper-dropout.html">Latest film →</a><a class="ul" href="https://github.com/">Most requested →</a></div>
+  </section>
+
+  <section class="front" aria-label="Front page">
+    <aside class="l">
+      <div class="cap">What this is</div>
+      <p class="blurb">Each film takes one research paper and walks through it in a few minutes: the problem it solves, how the method works, the equations that matter and the results it reports. Under every film sit the equations, every result with its source, a transcript and key terms.</p>
+      <a class="cap ul" href="paper-dropout.html">Watch the first film →</a>
+      <dl class="stats">
+        <div><dt>Films</dt><dd id="s1">1</dd></div>
+        <div><dt>In the works</dt><dd id="s2">8</dd></div>
+        <div><dt>Topics</dt><dd id="s3">7</dd></div>
+      </dl>
+    </aside>
+
+    <article class="c">
+      <div class="kick"><span class="cap">Featured · TR-001</span><span class="box b">Training</span><span class="box">Film · 2:08</span></div>
+      <div class="screen">
+        <iframe id="pv" src="paper-dropout.html?embed=1" title="Muted preview of the Dropout film" tabindex="-1"></iframe>
+        <a class="hit" href="paper-dropout.html" aria-label="Watch Dropout with sound and chapters"></a>
+      </div>
+      <h2 class="fh"><a href="paper-dropout.html">Dropout: switching off half the network to stop overfitting</a></h2>
+      <p class="dek">Hinton and colleagues train each case on a randomly thinned network, cap the length of every unit's weights instead of penalising them, and halve the outgoing weights at test time. The film covers the method, the training recipe and every benchmark the paper reports.</p>
+      <div class="by cap"><span>Hinton et al.</span><span>·</span><span>2012</span><span>·</span><span>arXiv 1207.0580</span><span>·</span><a class="ul go" href="paper-dropout.html">Watch with sound →</a></div>
+    </article>
+
+    <aside class="rr">
+      <div class="rhead"><span class="cap">Up next</span><a class="cap ul" href="#list">See all →</a></div>
+      <ul class="next" id="next"></ul>
+      <div class="rhead"><span class="cap">Topics</span><span class="cap">07</span></div>
+      <h3>Seven topics. One format.</h3>
+      <p class="hint">Every paper gets the same treatment, so films are easy to compare.</p>
+      <ul class="topics" id="topics"></ul>
+    </aside>
+  </section>
+
+  <section class="listw" id="list" aria-labelledby="h-list">
+    <div class="main">
+      <div class="lh">
+        <div><div class="cap">The list</div><h2 id="h-list">All papers</h2></div>
+        <p class="showing" id="showing"></p>
+      </div>
+      <ol class="items" id="items"></ol>
+    </div>
+    <aside class="side">
+      <div class="sec">
+        <h4 class="cap">Under every film</h4>
+        <dl>
+          <div><dt>Equations</dt><dd>Typeset, with sources</dd></div>
+          <div><dt>Results</dt><dd>Every reported number</dd></div>
+          <div><dt>Transcript</dt><dd>Click to jump</dd></div>
+          <div><dt>Key terms</dt><dd>Plain definitions</dd></div>
+          <div><dt>Notes</dt><dd>Where the paper disagrees with itself</dd></div>
+        </dl>
+      </div>
+      <div class="sec">
+        <h4 class="cap">Requesting a paper</h4>
+        <p>Post the paper's link in our GitHub discussions. The most requested papers are made first.</p>
+        <a class="cap ul" href="https://github.com/">Open discussions →</a>
+      </div>
+    </aside>
+  </section>
+
+  <section class="close" aria-labelledby="h-close">
+    <h2 id="h-close">Pick the <span>next paper</span></h2>
+    <div class="two">
+      <div>
+        <div class="cap">Requests</div>
+        <h3>Ask on GitHub</h3>
+        <p>Share any paper you want explained. Vote on other requests to move them up the list.</p>
+        <div class="links cap"><a class="ul" href="https://github.com/">Request a paper →</a></div>
+      </div>
+      <div>
+        <div class="cap">New films</div>
+        <h3>Follow along</h3>
+        <p>Get each new film as it is published, by RSS or from GIKSN Research.</p>
+        <div class="links cap"><a class="ul" href="#">RSS feed →</a><a class="ul" href="https://www.giksn.com">GIKSN Research ↗</a></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="fg">
+      <div><div class="fw">AI <span>Library</span></div><p>AI research, explained as short animated films. A GIKSN Research project.</p></div>
+      <div><div class="cap">Topics</div><ul id="ftopics"></ul></div>
+      <div><div class="cap">Index</div><ul><li><a href="#list">All papers</a></li><li><a href="paper-dropout.html">Latest film</a></li><li><a href="https://github.com/">Request a paper</a></li><li><a href="#">RSS</a></li></ul></div>
+      <div><div class="cap">GIKSN</div><ul><li><a href="https://www.giksn.com">GIKSN Research</a></li><li><a href="https://www.giksn.com/about">About the lab</a></li><li><a href="https://www.giksn.com/privacy">Privacy Policy</a></li><li><a href="https://www.giksn.com/terms">Terms of Use</a></li></ul></div>
+    </div>
+    <div class="fb cap"><span>© 2026 GIKSN Research</span><span>Independent · AI-assisted · Not reviewed by the papers' authors · Thanks to arXiv for open access interoperability</span></div>
+  </footer>
+</main>
+
+<script>
+{
+  const T = [['all', 'All'], ['TR', 'Training'], ['TF', 'Transformers'], ['EF', 'Efficiency'], ['FT', 'Fine-tuning'], ['RE', 'Reasoning'], ['VI', 'Vision'], ['GE', 'Generative']];
+  const P = [
+    { id: 'dropout', tp: 'TR', t: 'Improving neural networks by preventing co-adaptation of feature detectors', by: 'Hinton, Srivastava, Krizhevsky, Sutskever, Salakhutdinov', y: 2012, d: 'Randomly switching off hidden units on every training case stops them relying on each other and cuts overfitting across five benchmarks.', len: '2:08' },
+    { id: 'attention', tp: 'TF', t: 'Attention Is All You Need', by: 'Vaswani et al.', y: 2017, d: 'A sequence model built only from attention, with no recurrence or convolution, that trains faster and translates better.' },
+    { id: 'flashattention', tp: 'EF', t: 'FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness', by: 'Dao et al.', y: 2022, d: 'Exact attention computed in tiles that stay in fast on-chip memory, so the GPU reads and writes far less.' },
+    { id: 'lora', tp: 'FT', t: 'LoRA: Low-Rank Adaptation of Large Language Models', by: 'Hu et al.', y: 2021, d: 'Fine-tune a large model by training small low-rank updates next to frozen weights instead of every parameter.' },
+    { id: 'chain-of-thought', tp: 'RE', t: 'Chain-of-Thought Prompting Elicits Reasoning in Large Language Models', by: 'Wei et al.', y: 2022, d: 'Showing worked reasoning steps in the prompt lets large models solve multi-step maths and logic problems.' },
+    { id: 'resnet', tp: 'VI', t: 'Deep Residual Learning for Image Recognition', by: 'He, Zhang, Ren, Sun', y: 2015, d: 'Skip connections let each block learn a residual, which makes networks with over a hundred layers trainable.' },
+    { id: 'batchnorm', tp: 'TR', t: 'Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift', by: 'Ioffe, Szegedy', y: 2015, d: 'Normalising each layer\'s inputs over the mini-batch speeds up training and allows much higher learning rates.' },
+    { id: 'adam', tp: 'TR', t: 'Adam: A Method for Stochastic Optimization', by: 'Kingma, Ba', y: 2014, d: 'An optimiser that sets a step size for every parameter from running estimates of the gradient\'s mean and variance.' },
+    { id: 'gan', tp: 'GE', t: 'Generative Adversarial Networks', by: 'Goodfellow et al.', y: 2014, d: 'A generator and a discriminator trained against each other until the generator\'s samples pass as real.' }
+  ];
+  const name = Object.fromEntries(T);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const cnt = (k) => P.filter((p) => p.tp === k).length;
+  const seq = {}; P.forEach((p) => { seq[p.tp] = (seq[p.tp] || 0) + 1; p.code = p.tp + '-' + String(seq[p.tp]).padStart(3, '0'); });
+  let topic = 'all';
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = T.map(([k, v]) => '<li><button type="button" data-k="' + k + '" aria-pressed="' + (k === 'all') + '">' + esc(k === 'all' ? 'All' : v) + '</button></li>').join('');
+  document.getElementById('topics').innerHTML = T.slice(1).map(([k, v]) => '<li><button type="button" data-k="' + k + '"><span class="co">' + k + '</span><span>' + esc(v) + '</span><span class="ct">' + String(cnt(k)).padStart(2, '0') + '</span></button></li>').join('');
+  document.getElementById('ftopics').innerHTML = T.slice(1).map(([k, v]) => '<li><a href="#list" data-k="' + k + '">' + esc(v) + '</a></li>').join('');
+  document.getElementById('next').innerHTML = P.filter((p) => !p.len).slice(0, 3).map((p) => '<li><a href="paper-dropout.html#' + p.id + '"><span class="tt">' + esc(p.t.split(':')[0]) + '</span><span class="mm">' + esc(name[p.tp]) + ' · ' + p.y + ' · In the works</span></a></li>').join('');
+  const q = document.getElementById('q'), items = document.getElementById('items'), showing = document.getElementById('showing');
+  const draw = () => {
+    const f = q.value.trim().toLowerCase();
+    const L = P.filter((p) => (topic === 'all' || p.tp === topic) && (!f || (p.t + ' ' + p.by + ' ' + p.y + ' ' + name[p.tp]).toLowerCase().includes(f)));
+    showing.textContent = 'Showing ' + L.length + (L.length === 1 ? ' paper' : ' papers') + (topic === 'all' ? '' : ' in ' + name[topic]);
+    items.innerHTML = L.length ? L.map((p, i) => '<li class="it ' + (p.len ? 'on' : 'soon') + '"><span class="n">' + String(i + 1).padStart(2, '0') + '</span><a href="paper-dropout.html#' + p.id + '"><div class="kick"><span class="cap">' + p.code + '</span><span class="box' + (p.len ? ' b' : '') + '">' + esc(name[p.tp]) + '</span>' + (p.len ? '<span class="box">Film · ' + p.len + '</span>' : '') + '</div><h3>' + esc(p.t) + '</h3><p>' + esc(p.d) + '</p></a><div class="meta">' + p.y + '<br>' + esc(p.by.split(',')[0].replace(' et al.', '')) + (p.by.includes(',') || p.by.includes('et al') ? ' et al.' : '') + '<span class="st">' + (p.len ? 'Watch · ' + p.len : 'In the works') + '</span></div></li>').join('')
+      : '<li class="empty">No paper matches "' + esc(q.value) + '". <a href="https://github.com/">Request it on GitHub →</a></li>';
+  };
+  const pick = (k, jump) => {
+    topic = k; tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    draw(); if (jump) document.getElementById('list').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(b.dataset.k, true); });
+  document.getElementById('topics').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(b.dataset.k, true); });
+  document.getElementById('ftopics').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); pick(a.dataset.k, true); } });
+  q.addEventListener('input', draw);
+  document.getElementById('sf').addEventListener('submit', (e) => { e.preventDefault(); draw(); document.getElementById('list').scrollIntoView({ behavior: 'smooth' }); });
+  draw();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const f = document.getElementById('pv'), im = new Image();
+    im.src = 'img/idea.webp'; im.alt = 'Still from the Dropout film'; f.replaceWith(im);
+  }
+}
+</script>
+</body>
+</html>

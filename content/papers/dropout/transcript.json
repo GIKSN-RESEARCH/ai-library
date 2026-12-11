@@ -1,0 +1,118 @@
+[
+  {
+    "t": 0,
+    "text": "Dropout, 2012. A simple trick that changed how neural networks are trained."
+  },
+  {
+    "t": 7,
+    "text": "A big network can keep driving training error down while test error climbs back up."
+  },
+  {
+    "t": 12,
+    "text": "It is memorising the training set instead of learning from it."
+  },
+  {
+    "t": 17,
+    "text": "Part of the reason: hidden units co-adapt."
+  },
+  {
+    "t": 20.5,
+    "text": "A unit becomes useful only alongside a few specific partners."
+  },
+  {
+    "t": 23,
+    "text": "Take its partner away and it stops being useful."
+  },
+  {
+    "t": 27,
+    "text": "The fix: on every training case, drop each hidden unit with probability one half."
+  },
+  {
+    "t": 33,
+    "text": "On MNIST they also drop 20% of the input pixels. Each case trains a different thinned network."
+  },
+  {
+    "t": 41,
+    "text": "The input flows forward through the units that survived."
+  },
+  {
+    "t": 46.6,
+    "text": "The error flows back through the same units. Dropped units learn nothing from this case."
+  },
+  {
+    "t": 51,
+    "text": "A detail that is easy to miss: there is no weight penalty."
+  },
+  {
+    "t": 54.5,
+    "text": "Instead each hidden unit gets a cap on the length of its incoming weight vector. If an update goes past it, the weights are scaled back."
+  },
+  {
+    "t": 60.4,
+    "text": "The cap is what lets training start with a very large learning rate."
+  },
+  {
+    "t": 65,
+    "text": "The MNIST recipe: the learning rate starts at 10 and shrinks by a factor of 0.998 every epoch."
+  },
+  {
+    "t": 69.8,
+    "text": "Momentum climbs from 0.5 to 0.99 over the first 500 epochs. Training runs for 3,000 epochs in minibatches of 100."
+  },
+  {
+    "t": 77,
+    "text": "At test time nothing is dropped."
+  },
+  {
+    "t": 79,
+    "text": "Instead every unit’s outgoing weights are halved, keeping the next layer’s input on the scale it saw in training."
+  },
+  {
+    "t": 86,
+    "text": "Every training case trained a different thinned network."
+  },
+  {
+    "t": 88.6,
+    "text": "That makes dropout an extreme form of bagging: each model sees a single case, and all of them share weights."
+  },
+  {
+    "t": 92.8,
+    "text": "The halved network approximates averaging all of them in a single pass."
+  },
+  {
+    "t": 94.4,
+    "text": "With one hidden layer and a softmax output, it is exactly the geometric mean of all two to the N networks."
+  },
+  {
+    "t": 99,
+    "text": "On MNIST, the best earlier backprop result was 160 test errors."
+  },
+  {
+    "t": 102,
+    "text": "Dropout with the weight cap brings that to about 130. Dropping 20% of the pixels as well brings it to about 110."
+  },
+  {
+    "t": 106,
+    "text": "Fine-tuning pretrained networks with dropout gives 92 errors, and 79 for a deep Boltzmann machine, a record without prior knowledge or extra data."
+  },
+  {
+    "t": 111.2,
+    "text": "It carries over to speech. On TIMIT, 22.7% falls to 19.7%."
+  },
+  {
+    "t": 113.8,
+    "text": "On CIFAR-10, error falls from 16.6% to 15.6%. On ImageNet, one network goes from 48.6% to 42.4%."
+  },
+  {
+    "t": 118,
+    "text": "And on Reuters news stories, from 31.05% to 29.62%."
+  },
+  {
+    "t": 121.6,
+    "text": "New records for speech and object recognition."
+  },
+  {
+    "t": 124,
+    "text": "Dropout. Hinton, Srivastava, Krizhevsky, Sutskever, Salakhutdinov. 2012."
+  }
+]

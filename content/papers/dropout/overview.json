@@ -1,0 +1,16 @@
+{
+  "paragraphs": [
+    "Large neural networks overfit: they fit the training data and then fail on new data. The paper blames co-adaptation, where hidden units only work in combination with specific partners. Its fix is to drop each hidden unit at random with probability 0.5 on every training case (and, on MNIST, 20% of the input pixels too), so every case trains a different thinned network and no unit can rely on a partner.",
+    "Two details matter as much as the dropping. There is no weight penalty: each hidden unit's incoming weight vector is capped in length and scaled back when an update exceeds the cap, which lets training start with a very large learning rate. At test time all units are kept and their outgoing weights are halved, which approximates averaging the predictions of all the thinned networks, exactly so for one hidden layer with a softmax output."
+  ],
+  "claims": [
+    "Randomly omitting hidden units stops them co-adapting, which reduces overfitting.",
+    "The halved \"mean network\" is a cheap stand-in for averaging every thinned network.",
+    "Dropout is an extreme form of bagging, and much simpler than Bayesian model averaging."
+  ],
+  "shows": [
+    "Lower test error on MNIST, TIMIT, Reuters, CIFAR-10 and ImageNet, with records in speech and object recognition.",
+    "The averaging argument is exact only for one hidden layer with a softmax output; deeper networks rely on it as an approximation.",
+    "Gains on MNIST come from dropout together with the weight cap and a tuned schedule, not dropout alone."
+  ]
+}

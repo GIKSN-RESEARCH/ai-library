@@ -1,0 +1,18 @@
+{
+  "slug": "adam",
+  "code": "TR-003",
+  "topic": "TR",
+  "title": "Adam: A Method for Stochastic Optimization",
+  "shortTitle": "Adam",
+  "authors": [
+    "Diederik P. Kingma",
+    "Jimmy Ba"
+  ],
+  "year": 2014,
+  "arxiv": {
+    "id": "1412.6980"
+  },
+  "summary": "An optimiser that sets a step size for every parameter from running estimates of the gradient's mean and variance.",
+  "status": "in-the-works",
+  "corrections": []
+}

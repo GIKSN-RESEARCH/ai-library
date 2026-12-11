@@ -1,0 +1,43 @@
+{
+  "slug": "dropout",
+  "code": "TR-001",
+  "topic": "TR",
+  "title": "Improving neural networks by preventing co-adaptation of feature detectors",
+  "shortTitle": "Dropout",
+  "authors": [
+    "Geoffrey E. Hinton",
+    "Nitish Srivastava",
+    "Alex Krizhevsky",
+    "Ilya Sutskever",
+    "Ruslan R. Salakhutdinov"
+  ],
+  "year": 2012,
+  "arxiv": {
+    "id": "1207.0580",
+    "version": "v1"
+  },
+  "summary": "Randomly switching off hidden units on every training case stops them relying on each other and cuts overfitting across five benchmarks.",
+  "status": "published",
+  "published": "2026-12-11",
+  "length": "2:08",
+  "headline": "Dropout: switching off half the network to stop overfitting",
+  "dek": "Hinton and colleagues train each case on a randomly thinned network and cap the length of every unit's weights instead of penalising them. At test time they halve the outgoing weights. The film covers the method, the training recipe and every benchmark the paper reports.",
+  "params": [
+    {
+      "id": "dropProbability",
+      "label": "Drop probability",
+      "min": 0.1,
+      "max": 0.9,
+      "step": 0.1,
+      "default": 0.5,
+      "affects": [
+        "The mask",
+        "Survivors learn",
+        "Why it works"
+      ],
+      "hint": "Changes which units drop in The mask, Survivors learn and Why it works. The narration describes the paper's setting of 0.5."
+    }
+  ],
+  "footnote": "The error chart in The problem is a schematic. The learning rate and momentum curves are drawn from the stated values. Every result bar uses a number stated in the paper.",
+  "corrections": []
+}

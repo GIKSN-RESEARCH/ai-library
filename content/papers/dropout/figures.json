@@ -1,0 +1,32 @@
+[
+  {
+    "label": "Fig. 1",
+    "title": "MNIST error by architecture",
+    "treatment": "partly-redrawn",
+    "note": "The film redraws its headline numbers; the per-architecture curves are not given as numbers, so we do not redraw them."
+  },
+  {
+    "label": "Fig. 2",
+    "title": "TIMIT frame error by architecture",
+    "treatment": "partly-redrawn",
+    "note": "Only the headline 22.7% and 19.7% are stated in the text."
+  },
+  {
+    "label": "Figs. 3 and 4",
+    "title": "CIFAR-10 and ImageNet examples",
+    "treatment": "not-reproduced",
+    "note": "Photos with predicted labels. Not reproduced; see the paper."
+  },
+  {
+    "label": "Fig. 5",
+    "title": "First-layer features on MNIST",
+    "treatment": "described",
+    "note": "The paper notes dropout features look like strokes while plain backprop features are hard to interpret. Not reproduced; see the paper."
+  },
+  {
+    "label": "Figs. 6 and 7",
+    "title": "TIMIT and Reuters training curves",
+    "treatment": "not-reproduced",
+    "note": "Values are not stated in the text, so we do not redraw them."
+  }
+]

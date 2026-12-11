@@ -1,0 +1,34 @@
+# Form for the "Paper requests" discussion category.
+# The file name must match the category's slug: create the category as "Paper requests" (slug paper-requests).
+title: "[Request] "
+labels: ["request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ask for a paper you want explained. Upvote other requests to move them up the list; the most requested papers are made first.
+        Please search first, in case someone has already asked for it.
+  - type: input
+    id: link
+    attributes:
+      label: Paper link
+      description: arXiv abstract page if there is one, otherwise the publisher's page.
+      placeholder: https://arxiv.org/abs/1207.0580
+    validations:
+      required: true
+  - type: input
+    id: title
+    attributes:
+      label: Paper title
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why this paper
+      description: Optional. What you want to understand, or why it matters.
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Topic
+      options: [Training, Transformers, Efficiency, Fine-tuning, Reasoning, Vision, Generative, Not sure]

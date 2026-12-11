@@ -1,0 +1,18 @@
+{
+  "slug": "batchnorm",
+  "code": "TR-002",
+  "topic": "TR",
+  "title": "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift",
+  "shortTitle": "Batch normalisation",
+  "authors": [
+    "Sergey Ioffe",
+    "Christian Szegedy"
+  ],
+  "year": 2015,
+  "arxiv": {
+    "id": "1502.03167"
+  },
+  "summary": "Normalising each layer's inputs over the mini-batch speeds up training and allows much higher learning rates.",
+  "status": "in-the-works",
+  "corrections": []
+}

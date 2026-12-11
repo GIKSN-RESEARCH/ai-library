@@ -1,0 +1,25 @@
+{
+  "lead": "Things a careful reader of arXiv v1 will notice. None of them change the main result.",
+  "items": [
+    {
+      "title": "Momentum formula",
+      "text": "Appendix A.1 says momentum rises from 0.5 to 0.99, but its formula multiplies t/T by p_i, which would make it fall from 0.99 to 0.5."
+    },
+    {
+      "title": "Reuters architecture",
+      "text": "The main text describes two hidden layers of 2,000 units; Appendix C gives 2000-2000-1000-50."
+    },
+    {
+      "title": "Where dropout sits on ImageNet",
+      "text": "The main text says the sixth hidden layer; Appendix H says the two 4,096-unit layers."
+    },
+    {
+      "title": "TIMIT wording",
+      "text": "22.7% and 19.7% are called a recognition rate, yet the lower number is the improvement, so they read as error rates."
+    },
+    {
+      "title": "Constraint wording",
+      "text": "One sentence in Appendix A.1 says \"input vectors\"; everywhere else it is the incoming weight vector of each hidden unit."
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "slug": "chain-of-thought",
+  "code": "RE-001",
+  "topic": "RE",
+  "title": "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models",
+  "shortTitle": "Chain-of-thought",
+  "authors": [
+    "Jason Wei",
+    "Xuezhi Wang",
+    "Dale Schuurmans",
+    "Maarten Bosma",
+    "Brian Ichter",
+    "Fei Xia",
+    "Ed Chi",
+    "Quoc Le",
+    "Denny Zhou"
+  ],
+  "year": 2022,
+  "arxiv": {
+    "id": "2201.11903"
+  },
+  "summary": "Showing worked reasoning steps in the prompt lets large models solve multi-step maths and logic problems.",
+  "status": "in-the-works",
+  "corrections": []
+}

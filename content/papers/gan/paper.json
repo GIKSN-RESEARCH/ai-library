@@ -1,0 +1,24 @@
+{
+  "slug": "gan",
+  "code": "GE-001",
+  "topic": "GE",
+  "title": "Generative Adversarial Networks",
+  "shortTitle": "GANs",
+  "authors": [
+    "Ian J. Goodfellow",
+    "Jean Pouget-Abadie",
+    "Mehdi Mirza",
+    "Bing Xu",
+    "David Warde-Farley",
+    "Sherjil Ozair",
+    "Aaron Courville",
+    "Yoshua Bengio"
+  ],
+  "year": 2014,
+  "arxiv": {
+    "id": "1406.2661"
+  },
+  "summary": "A generator and a discriminator trained against each other until the generator's samples pass as real.",
+  "status": "in-the-works",
+  "corrections": []
+}

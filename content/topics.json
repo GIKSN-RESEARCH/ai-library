@@ -1,0 +1,30 @@
+[
+  {
+    "code": "TR",
+    "name": "Training"
+  },
+  {
+    "code": "TF",
+    "name": "Transformers"
+  },
+  {
+    "code": "EF",
+    "name": "Efficiency"
+  },
+  {
+    "code": "FT",
+    "name": "Fine-tuning"
+  },
+  {
+    "code": "RE",
+    "name": "Reasoning"
+  },
+  {
+    "code": "VI",
+    "name": "Vision"
+  },
+  {
+    "code": "GE",
+    "name": "Generative"
+  }
+]

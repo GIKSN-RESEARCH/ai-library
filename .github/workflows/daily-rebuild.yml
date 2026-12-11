@@ -1,0 +1,21 @@
+# Calls the Cloudflare Pages deploy hook once a day so the most-requested list stays fresh.
+# Store the hook URL as the repository secret CF_PAGES_DEPLOY_HOOK.
+name: Daily rebuild
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request a Pages rebuild
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo 'Cloudflare Pages deploy hook is unset. Skipping rebuild.'
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+        env:
+          HOOK: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}

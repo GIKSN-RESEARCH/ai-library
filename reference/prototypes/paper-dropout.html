@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dropout, the explainer</title>
+<meta name="claude:search" content="A monochrome motion graphics explainer player for research papers, starting with the 2012 dropout paper. A plain list of paper titles runs down the left, the animated explainer plays in the centre with chapters, speed, captions and a drop probability control on the right, and the overview, transcript and key terms sit in tabs under the screen, like a lecture video page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
+<style>
+/* VOICE: a quiet reference tool, closer to a documentation site than a product page
+   IDEA: a lecture theatre seen from the back row: the paper list, the screen, the operator's desk, the notes underneath
+   PICTURE: the explainer film on a flat pale grey screen, square-edged, no glow; everything around it is text on white
+   COLOUR and TYPE: white and near-black ink (#0B0B0C), monochrome, the ink doubles as the accent; Geist
+   LAYOUT: three columns sharing one top line, hairlines instead of boxes, tabs under the screen; collapses to papers, screen, controls, notes */
+:root{color-scheme:light dark;--accent:#0B0B0C;--on-accent:light-dark(#FFFFFF,#0B0B0C);--bg:light-dark(#FFFFFF,#0B0B0C);--ink:light-dark(#0B0B0C,#EDEDEF);--mute:light-dark(#62636B,#A0A0A8);--line:light-dark(#E7E7EA,#26262B);--hov:light-dark(#F5F5F6,#17171A);--acc:light-dark(#0B0B0C,#EDEDEF);--scr:light-dark(#F5F5F6,#141416);--sink:light-dark(#0B0B0C,#F2F2F4);--smute:light-dark(#62636B,#A6A6AE);--sline:light-dark(#DEDEE2,#2C2C32);--schip:light-dark(#FFFFFF,#1E1E22);--sback:light-dark(#8A8A92,#9C9CA4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>if (/[?&]embed/.test(location.search)) document.documentElement.classList.add('embed');</script>
+<style>
+html.embed,html.embed body{background:var(--scr);height:100%;overflow:hidden}
+html.embed .top,html.embed .lib,html.embed .desk,html.embed .det,html.embed .cap2,html.embed #theatre,html.embed .ctl,html.embed .scrim{display:none!important}
+html.embed .shell{display:block;padding:0}
+html.embed .screen{position:fixed;inset:0;aspect-ratio:auto;border-radius:0}
+html.embed .cap{display:block!important;bottom:7%!important}
+@media (max-width:520px){html.embed .cap{display:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:32px;height:56px;padding:0 max(2vw,16px);border-bottom:1px solid var(--line);font-size:15px}
+.brand{font-weight:600;color:var(--ink);letter-spacing:-.01em}.brand:hover{text-decoration:none}
+.top nav{display:flex;gap:24px;margin-left:auto}.top nav a{color:var(--mute)}.top nav a:hover{color:var(--ink);text-decoration:none}
+@media (max-width:520px){.top{gap:16px}.top nav{gap:16px}}
+</style>
+<header class="top">
+  <a class="brand" href="landing.html">AI Library</a>
+  <nav><a href="landing.html#papers">Papers</a><a href="https://github.com/">Request a paper</a></nav>
+</header>
+
+<style>
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr) 300px;gap:40px;padding:28px max(2vw,16px) 64px;align-items:start}
+.lib{position:sticky;top:20px;max-height:calc(100vh - 40px);display:flex;flex-direction:column}
+.lib h2{font-size:15px;font-weight:600;margin:0 0 8px}
+.srch{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);margin-bottom:8px;color:var(--mute)}
+.srch input{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;height:40px;padding:0;outline:0}
+.srch:focus-within{border-color:var(--acc)}
+.plist{list-style:none;margin:0;padding:0;overflow:auto}
+.pi{display:grid;grid-template-columns:12px minmax(0,1fr);gap:0 6px;padding:10px 0;color:var(--ink)}
+.pi:hover{text-decoration:none}.pi:hover .pt{color:var(--acc)}
+.pi::before{content:"";width:6px;height:6px;border-radius:50%;margin-top:8px;background:transparent}
+.pi.on::before{background:var(--acc)}.pi.on .pt{color:var(--acc)}
+.pt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.4}
+.pm{grid-column:2;font-size:13px;color:var(--mute);margin-top:2px;font-variant-numeric:tabular-nums}
+.empty{padding:10px 0;color:var(--mute);font-size:14px}
+.screen{position:relative;aspect-ratio:16/9;background:var(--scr);border-radius:4px;overflow:hidden;color:var(--sink);user-select:none}
+.frame{position:absolute;inset:0;container-type:inline-size;cursor:pointer}
+.frame #svg{position:absolute;inset:0;width:100%;height:100%}
+.screen:fullscreen,.screen:-webkit-full-screen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0}
+.screen:fullscreen .frame{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.78vh);aspect-ratio:16/9}
+.screen.idle{cursor:none}.screen.idle .frame{cursor:none}
+.scrim{position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(to top,color-mix(in srgb,var(--scr) 97%,transparent),transparent);pointer-events:none}
+.ctl{position:absolute;left:0;right:0;bottom:0;padding:0 14px 8px;color:var(--sink)}
+.scrim,.ctl{opacity:0;transition:opacity .2s}
+.screen.show .scrim,.screen.show .ctl,.screen:not(.playing) .scrim,.screen:not(.playing) .ctl,.screen:has(:focus-visible) .ctl,.screen:has(:focus-visible) .scrim{opacity:1}
+.prog{position:relative;display:flex;gap:3px;height:16px;align-items:center;cursor:pointer;touch-action:none}
+.sg{position:relative;height:3px;border-radius:2px;background:color-mix(in srgb,var(--sink) 16%,transparent);overflow:hidden;transition:height .12s}
+.prog:hover .sg,.prog:focus-visible .sg{height:5px}
+.sg i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--acc)}
+.knob{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:var(--acc);transform:scale(0);transition:transform .12s;pointer-events:none}
+.prog:hover .knob,.prog:focus-visible .knob{transform:scale(1)}
+.tip{position:absolute;bottom:20px;left:0;padding:4px 8px;border-radius:6px;background:var(--sink);color:var(--scr);font-size:13px;white-space:nowrap;opacity:0;pointer-events:none;font-variant-numeric:tabular-nums}
+.prog:hover .tip{opacity:1}
+.cbar{display:flex;align-items:center;gap:2px;height:44px}
+.cb{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;color:var(--sink);flex:none}
+.cb:hover{background:color-mix(in srgb,var(--sink) 8%,transparent)}.cb:disabled{opacity:.35;cursor:default}
+.cc[aria-pressed=true]{position:relative}.cc[aria-pressed=true]::after{content:"";position:absolute;left:11px;right:11px;bottom:6px;height:2px;border-radius:1px;background:var(--acc)}
+.th-b[aria-pressed=true] rect{width:17px;height:12px;y:5px}
+.volw{display:flex;align-items:center}
+.volw input{width:0;opacity:0;transition:width .2s,opacity .2s;accent-color:var(--acc);height:28px;margin:0}
+.volw:hover input,.volw:focus-within input{width:72px;opacity:1;margin-right:6px}
+.tm{font-size:14px;font-variant-numeric:tabular-nums;margin-left:6px;white-space:nowrap}
+.chn{font-size:14px;color:var(--smute);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gap{flex:1}
+.set{position:relative}
+.menu{position:absolute;right:0;bottom:48px;width:260px;padding:12px;border-radius:12px;background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 12px 32px -12px rgba(10,22,48,.25);font-size:14px;cursor:default}
+.menu[hidden]{display:none}
+.mrow{display:flex;justify-content:space-between;align-items:center;min-height:36px;gap:12px}
+.mv{color:var(--mute);font-variant-numeric:tabular-nums}
+.menu .speed{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--hov);margin:2px 0 8px}
+.menu .speed button{flex:1;min-height:32px;border-radius:7px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.menu .speed button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.mnote{margin:8px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--mute);line-height:1.45}
+.screen.show .cap,.screen:not(.playing) .cap{bottom:15%}
+.cap{transition:opacity .25s,bottom .2s}
+.theatre{display:none}
+.shell.th .theatre{display:block;grid-column:1/-1;margin:-28px calc(-1 * max(2vw,16px)) 0;background:var(--hov)}
+.shell.th .theatre .screen{max-width:calc((100vh - 120px) * 16 / 9);margin:0 auto;border-radius:0}
+@media (max-width:980px){.th-b{display:none}}
+@media (max-width:560px){.volw input,.chn{display:none}.cbar{gap:0}.cb{width:36px}}
+.ov{position:absolute;left:0;top:0;white-space:nowrap;opacity:0;visibility:hidden}
+.s-ink{fill:var(--sink)}.s-mute{fill:var(--smute)}.s-acc{fill:var(--acc)}.s-back{fill:var(--sback)}.s-scr{fill:var(--scr)}
+.k-ink{stroke:var(--sink)}.k-mute{stroke:var(--smute)}.k-acc{stroke:var(--acc)}.k-back{stroke:var(--sback)}.k-line{stroke:var(--sline)}
+
+.cap{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);max-width:76%;text-align:center;font-size:clamp(12px,1.7cqw,21px);line-height:1.35;color:var(--sink);text-shadow:0 0 12px var(--scr),0 0 4px var(--scr);transition:opacity .25s}
+.cap.off{opacity:0!important}
+.poster{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:1.4cqw;text-align:center;padding:8%;background:var(--scr);cursor:default}
+.poster[hidden]{display:none}
+.poster b{font-size:4.6cqw;letter-spacing:-.035em;line-height:1.08;max-width:24ch;text-wrap:balance;font-weight:600}
+.poster small{font-size:1.5cqw;color:var(--smute)}
+.cap2{display:none;margin:12px 0 0;font-size:15px;color:var(--mute);min-height:3em}
+@media (max-width:600px){.cap{display:none}.cap2{display:block;order:-2}}
+</style>
+<main class="shell">
+  <div class="theatre" id="theatre"></div>
+  <aside class="lib" aria-label="Papers">
+    <h2>Papers</h2>
+    <label class="srch"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span style="position:absolute;left:-9999px">Search papers</span><input id="q" type="search" placeholder="Search" autocomplete="off"></label>
+    <ol class="plist" id="plist"></ol>
+  </aside>
+
+  <div class="col">
+    <div class="screen" id="screen" role="region" aria-label="Explainer video player">
+      <div class="frame" id="frame">
+        <svg id="svg" viewBox="0 0 1600 900" aria-hidden="true"></svg>
+        <div id="ovl"></div>
+        <p class="cap" id="cap" aria-live="polite"></p>
+        <div class="poster" id="poster" hidden><b id="postT"></b><small id="postM"></small></div>
+      </div>
+      <div class="scrim" aria-hidden="true"></div>
+      <div class="ctl" id="ctl">
+        <div class="prog" id="prog" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="128" aria-valuenow="0"><span class="tip" id="tip"></span><span class="knob" id="knob"></span></div>
+        <div class="cbar">
+          <button class="cb" id="play" type="button" aria-label="Play (k)"><svg id="pi" width="22" height="22" viewBox="0 0 22 22"><path d="M7 4.5v13l10.5-6.5z" fill="currentColor"/></svg></button>
+          <button class="cb" id="next" type="button" aria-label="Next chapter (n)"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M5 5v12l8.5-6z" fill="currentColor"/><path d="M16.5 5v12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+          <div class="volw" id="volw"><button class="cb" id="mute" type="button" aria-label="Mute voice (m)"><svg id="mi" width="22" height="22" viewBox="0 0 22 22"></svg></button><input id="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Voice volume"></div>
+          <span class="tm" id="time">0:00 / 2:08</span><span class="chn"><span aria-hidden="true">·</span> <span id="chn">Dropout</span></span>
+          <span class="gap"></span>
+          <button class="cb cc" id="ccb" type="button" aria-pressed="true" aria-label="Captions (c)"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="2.5" y="5" width="17" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.6 9.3a2 2 0 1 0 0 3.4M15.6 9.3a2 2 0 1 0 0 3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+          <div class="set">
+            <button class="cb" id="setb" type="button" aria-label="Settings" aria-expanded="false" aria-controls="menu"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M4 7h7M15 7h3M4 15h3M11 15h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="13" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="15" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+            <div class="menu" id="menu" hidden>
+              <div class="mrow"><span>Speed</span><span class="mv" id="spv">1×</span></div>
+              <div class="speed" role="group" aria-label="Playback speed"><button type="button" data-s="0.75" aria-pressed="false">0.75×</button><button type="button" data-s="1" aria-pressed="true">1×</button><button type="button" data-s="1.25" aria-pressed="false">1.25×</button><button type="button" data-s="1.5" aria-pressed="false">1.5×</button><button type="button" data-s="2" aria-pressed="false">2×</button></div>
+              <label class="mrow" id="voicerow"><span>Narration</span><input class="sw" id="voice" type="checkbox" checked></label>
+              <label class="mrow"><span>Loop this chapter</span><input class="sw" id="lp" type="checkbox"></label>
+              <p class="mnote">This preview reads the captions with your browser's built-in voice. Published videos carry a recorded narration track.</p>
+            </div>
+          </div>
+          <button class="cb th-b" id="thb" type="button" aria-pressed="false" aria-label="Theatre mode (t)"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="2.5" y="6" width="17" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+          <button class="cb" id="fsb" type="button" aria-label="Full screen (f)"><svg id="fi" width="22" height="22" viewBox="0 0 22 22"></svg></button>
+        </div>
+      </div>
+    </div>
+    <p class="cap2" id="cap2"></p>
+
+<style>
+.det{margin-top:28px;max-width:880px}
+.det h1{font-size:clamp(26px,2.6vw,38px);line-height:1.1;letter-spacing:-.025em;margin:0 0 10px;font-weight:600;text-wrap:balance}
+.by{color:var(--mute);margin:0 0 14px;font-variant-numeric:tabular-nums}
+.acts{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:15px;margin-bottom:32px}
+.acts button{color:var(--acc)}.acts button:hover{text-decoration:underline;text-underline-offset:3px}
+.tabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.tabs button{padding:10px 0;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--mute);font-size:16px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink);font-weight:500}
+.tabs button:hover{color:var(--ink)}
+.det p{margin:0 0 14px;max-width:68ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}
+.two h3,.det h3{font-size:15px;font-weight:600;margin:0 0 10px}
+.two ul{margin:0;padding-left:18px}.two li{margin-bottom:8px;max-width:52ch}
+dl{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:0;margin:0}
+dt,dd{padding:14px 0;border-bottom:1px solid var(--line);margin:0}dt{font-weight:500}dd{color:var(--mute)}
+.tx{list-style:none;margin:0;padding:0}
+.tx li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.tx li:first-child{padding-top:0}
+.tx button{color:var(--acc);text-align:left;font-variant-numeric:tabular-nums;align-self:start;min-height:24px}
+.tx b{font-weight:600}.tx small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.foot{margin-top:40px;font-size:14px;color:var(--mute)}
+.tabs{overflow-x:auto;scrollbar-width:none}.tabs button{flex:none}
+.lead{color:var(--mute)}
+.eqs{list-style:none;margin:0;padding:0}.eqs li{padding:20px 0;border-bottom:1px solid var(--line)}.eqs li:first-child{padding-top:4px}
+.eqs h3{margin:0 0 10px}.eq{overflow-x:auto;padding:4px 0 10px;font-size:18px}.eqs p{margin:0;font-size:15px}
+.src{color:var(--mute)}
+.scroll{overflow-x:auto}
+table.res{width:100%;border-collapse:collapse;font-size:15px}
+.res th{text-align:left;font-weight:600;padding:10px 12px 10px 0;border-bottom:1px solid var(--ink)}
+.res td{padding:12px 12px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.res .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.res td:last-child{color:var(--mute);font-size:14px}
+.figs{margin:0;padding-left:18px}.figs li{margin-bottom:10px;max-width:72ch}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}.res .n{text-align:start}}
+@media (max-width:700px){.two{grid-template-columns:minmax(0,1fr);gap:24px}dl{grid-template-columns:minmax(0,1fr)}dt{border:0;padding-bottom:0}dd{padding-top:4px}}
+</style>
+    <section class="det">
+      <h1 id="ptitle">Improving neural networks by preventing co-adaptation of feature detectors</h1>
+      <p class="by" id="pby">Hinton, Srivastava, Krizhevsky, Sutskever, Salakhutdinov · 2012 · arXiv:1207.0580</p>
+      <div class="acts"><a id="plink" href="https://arxiv.org/abs/1207.0580">Read the paper ↗</a><button id="copy" type="button">Copy link to this moment</button><a href="#">Report an error</a></div>
+
+      <div id="dz">
+        <div class="tabs" role="tablist" aria-label="About this paper">
+          <button role="tab" id="tb-o" aria-controls="pn-o" aria-selected="true" type="button">Overview</button>
+          <button role="tab" id="tb-e" aria-controls="pn-e" aria-selected="false" type="button" tabindex="-1">Equations</button>
+          <button role="tab" id="tb-r" aria-controls="pn-r" aria-selected="false" type="button" tabindex="-1">Results</button>
+          <button role="tab" id="tb-t" aria-controls="pn-t" aria-selected="false" type="button" tabindex="-1">Transcript</button>
+          <button role="tab" id="tb-k" aria-controls="pn-k" aria-selected="false" type="button" tabindex="-1">Key terms</button>
+          <button role="tab" id="tb-n" aria-controls="pn-n" aria-selected="false" type="button" tabindex="-1">Notes on the paper</button>
+        </div>
+        <div role="tabpanel" id="pn-o" aria-labelledby="tb-o">
+          <p>Large neural networks overfit: they fit the training data and then fail on new data. The paper blames co-adaptation, where hidden units only work in combination with specific partners. Its fix is to drop each hidden unit at random with probability 0.5 on every training case (and, on MNIST, 20% of the input pixels too), so every case trains a different thinned network and no unit can rely on a partner.</p>
+          <p>Two details matter as much as the dropping. There is no weight penalty: each hidden unit's incoming weight vector is capped in length and scaled back when an update exceeds the cap, which lets training start with a very large learning rate. At test time all units are kept and their outgoing weights are halved, which approximates averaging the predictions of all the thinned networks, exactly so for one hidden layer with a softmax output.</p>
+          <div class="two">
+            <div><h3>What it claims</h3><ul><li>Randomly omitting hidden units stops them co-adapting, which reduces overfitting.</li><li>The halved "mean network" is a cheap stand-in for averaging every thinned network.</li><li>Dropout is an extreme form of bagging, and much simpler than Bayesian model averaging.</li></ul></div>
+            <div><h3>What it shows</h3><ul><li>Lower test error on MNIST, TIMIT, Reuters, CIFAR-10 and ImageNet, with records in speech and object recognition.</li><li>The averaging argument is exact only for one hidden layer with a softmax output; deeper networks rely on it as an approximation.</li><li>Gains on MNIST come from dropout together with the weight cap and a tuned schedule, not dropout alone.</li></ul></div>
+          </div>
+        </div>
+        <div role="tabpanel" id="pn-e" aria-labelledby="tb-e" hidden>
+          <p class="lead">Every formula the method relies on. Where the paper states something in words, we write it out and mark it as our notation.</p>
+          <ol class="eqs">
+            <li><h3>Dropping units</h3><div class="eq" data-tex="r_j \sim \mathrm{Bernoulli}(1-p),\qquad \tilde h_j = r_j\, h_j"></div><p>Each hidden unit is kept with probability 1 &minus; p, fresh for every training case. p = 0.5 for hidden units; 20% of inputs are dropped on MNIST. <span class="src">Our notation for the main text.</span></p></li>
+            <li><h3>Test time: the mean network</h3><div class="eq" data-tex="W^{\text{test}}_{\text{out}} = \tfrac{1}{2}\, W_{\text{out}}"></div><p>All hidden units are kept and their outgoing weights are halved. <span class="src">Our notation for the main text.</span></p></li>
+            <li><h3>Why halving works</h3><div class="eq" data-tex="P_{\text{mean}}(y \mid x) \;\propto\; \prod_{m=1}^{2^{N}} P_m(y \mid x)^{1/2^{N}}"></div><p>For one hidden layer of N units with a softmax output, the mean network equals the normalised geometric mean of the label distributions of all 2<sup>N</sup> thinned networks. <span class="src">Our notation for the main text.</span></p></li>
+            <li><h3>Weight cap instead of a penalty</h3><div class="eq" data-tex="\lVert \mathbf w \rVert^{2} \le l,\qquad \text{if violated: } \mathbf w \leftarrow \mathbf w\,\frac{\sqrt l}{\lVert \mathbf w \rVert}"></div><p>Applied to each hidden unit's incoming weights. l = 15 on MNIST, chosen by cross-validation. <span class="src">Main text and Appendix A.1.</span></p></li>
+            <li><h3>Update rule</h3><div class="eq" data-tex="\Delta w^{t} = p^{t}\,\Delta w^{t-1} - (1-p^{t})\,\epsilon^{t}\,\langle \nabla_{w} L \rangle,\qquad w^{t} = w^{t-1} + \Delta w^{t}"></div><p>Stochastic gradient descent with momentum, minibatches of 100, cross-entropy loss. <span class="src">Appendix A.1.</span></p></li>
+            <li><h3>Learning rate schedule</h3><div class="eq" data-tex="\epsilon^{t} = \epsilon_{0}\, f^{\,t},\qquad \epsilon_{0} = 10,\; f = 0.998"></div><p>Decays every epoch, over 3,000 epochs, with no weight decay. <span class="src">Appendix A.1.</span></p></li>
+            <li><h3>Momentum schedule</h3><div class="eq" data-tex="p^{t} = \begin{cases} \frac{t}{T}\, p_{f} + \left(1-\frac{t}{T}\right) p_{i} & t &lt; T \\ p_{f} & t \ge T \end{cases}\qquad p_i = 0.5,\; p_f = 0.99,\; T = 500"></div><p>Written as the text describes it: 0.5 rising linearly to 0.99 over 500 epochs. The printed formula has p<sub>i</sub> and p<sub>f</sub> the other way round. <span class="src">Appendix A.1.</span></p></li>
+            <li><h3>Convolutional nets (CIFAR-10, ImageNet)</h3><div class="eq" data-tex="a = \max(0, z),\qquad a^{i}_{x,y} \leftarrow \frac{a^{i}_{x,y}}{\Big(1 + \alpha \sum_{j=i-N/2}^{i+N/2} \big(a^{j}_{x,y}\big)^{2}\Big)^{\beta}}"></div><p>Rectified units and local response normalisation (N = 9, &alpha; = 0.001, &beta; = 0.75 on CIFAR-10), trained with momentum 0.9 in batches of 128. <span class="src">Appendix F.</span></p></li>
+          </ol>
+        </div>
+        <div role="tabpanel" id="pn-r" aria-labelledby="tb-r" hidden>
+          <p class="lead">Every result the paper reports as a number. Lower is better throughout.</p>
+          <div class="scroll"><table class="res stack">
+            <thead><tr><th>Dataset</th><th>Setting</th><th class="n">Result</th><th>Where</th></tr></thead>
+            <tbody>
+              <tr><td>MNIST</td><td>Best earlier backprop, no pretraining, weight sharing or enhanced data</td><td class="n">160 errors</td><td>Main text, Fig. 1</td></tr>
+              <tr><td>MNIST</td><td>50% dropout with the weight cap</td><td class="n">about 130</td><td>Main text</td></tr>
+              <tr><td>MNIST</td><td>Also dropping 20% of pixels</td><td class="n">about 110</td><td>Main text</td></tr>
+              <tr><td>MNIST</td><td>Pretrained DBN (784-500-500-2000), standard vs dropout fine-tuning</td><td class="n">118 vs 92</td><td>Appendix A.2</td></tr>
+              <tr><td>MNIST</td><td>Pretrained DBM, standard vs dropout fine-tuning (five runs: 83, 79, 78, 78, 77)</td><td class="n">about 94 vs 79</td><td>Main text, Appendix A.2</td></tr>
+              <tr><td>TIMIT</td><td>4 hidden layers of 4,000 units, 21 input frames, 185 outputs merged to 39 classes</td><td class="n">22.7% vs 19.7%</td><td>Main text, Appendix B</td></tr>
+              <tr><td>Reuters</td><td>50 classes, 402,738 documents, 2,000 word features</td><td class="n">31.05% vs 29.62%</td><td>Main text, Appendix C</td></tr>
+              <tr><td>CIFAR-10</td><td>Best earlier without transformed data / their net without dropout / dropout in the last hidden layer</td><td class="n">18.5% / 16.6% / 15.6%</td><td>Main text, Appendices D and G</td></tr>
+              <tr><td>ImageNet</td><td>2010 winner / earlier state of the art / single net without dropout / 50% dropout</td><td class="n">47.2% / 45.7% / 48.6% / 42.4%</td><td>Main text, Appendices E and H</td></tr>
+            </tbody>
+          </table></div>
+          <h3 style="margin-top:32px">The paper's figures</h3>
+          <ul class="figs">
+            <li><b>Fig. 1, MNIST error by architecture.</b> The film redraws its headline numbers; the per-architecture curves are not given as numbers, so we do not redraw them.</li>
+            <li><b>Fig. 2, TIMIT frame error by architecture.</b> Only the headline 22.7% and 19.7% are stated in the text.</li>
+            <li><b>Figs. 3 and 4, CIFAR-10 and ImageNet examples.</b> Photos with predicted labels. Not reproduced; see the paper.</li>
+            <li><b>Fig. 5, first-layer features on MNIST.</b> The paper notes dropout features look like strokes while plain backprop features are hard to interpret. Not reproduced; see the paper.</li>
+            <li><b>Figs. 6 and 7, TIMIT and Reuters training curves.</b> Values are not stated in the text, so we do not redraw them.</li>
+          </ul>
+        </div>
+        <div role="tabpanel" id="pn-t" aria-labelledby="tb-t" hidden><ol class="tx" id="tx"></ol></div>
+        <div role="tabpanel" id="pn-k" aria-labelledby="tb-k" hidden>
+          <dl>
+            <dt>Co-adaptation</dt><dd>Hidden units that are only useful in combination with specific other units.</dd>
+            <dt>Thinned network</dt><dd>What is left of the network after units are dropped for one training case.</dd>
+            <dt>Mean network</dt><dd>The full network used at test time, with every hidden unit's outgoing weights halved.</dd>
+            <dt>Weight cap</dt><dd>An upper bound on the length of each hidden unit's incoming weight vector, used instead of a weight penalty. Later called a max-norm constraint.</dd>
+            <dt>Bagging</dt><dd>Training many models on resampled data and averaging them. The paper calls dropout an extreme form of it.</dd>
+            <dt>Geometric mean</dt><dd>Multiplying probabilities and taking the root, rather than adding them. The mean network matches it exactly in the one-hidden-layer softmax case.</dd>
+          </dl>
+        </div>
+        <div role="tabpanel" id="pn-n" aria-labelledby="tb-n" hidden>
+          <p class="lead">Things a careful reader of arXiv v1 will notice. None of them change the main result.</p>
+          <ul class="figs">
+            <li><b>Momentum formula.</b> Appendix A.1 says momentum rises from 0.5 to 0.99, but its formula multiplies t/T by p<sub>i</sub>, which would make it fall from 0.99 to 0.5.</li>
+            <li><b>Reuters architecture.</b> The main text describes two hidden layers of 2,000 units; Appendix C gives 2000-2000-1000-50.</li>
+            <li><b>Where dropout sits on ImageNet.</b> The main text says the sixth hidden layer; Appendix H says the two 4,096-unit layers.</li>
+            <li><b>TIMIT wording.</b> 22.7% and 19.7% are called a recognition rate, yet the lower number is the improvement, so they read as error rates.</li>
+            <li><b>Constraint wording.</b> One sentence in Appendix A.1 says "input vectors"; everywhere else it is the incoming weight vector of each hidden unit.</li>
+          </ul>
+        </div>
+        <p class="foot">Prototype written for this demo; the error chart in "The problem" is a schematic, the learning rate and momentum curves are drawn from the stated values, and every result bar uses a number stated in the paper. Independent, AI-assisted explainer, not reviewed by the authors. Thank you to arXiv for use of its open access interoperability.</p>
+      </div>
+      <p class="foot" id="soonfoot" hidden>We have not made this explainer yet. Thank you to arXiv for use of its open access interoperability.</p>
+    </section>
+  </div>
+
+<style>
+.desk{position:sticky;top:20px;font-size:15px}
+.blk{padding:20px 0;border-top:1px solid var(--line)}.blk:first-child{border-top:0;padding-top:0}
+.now-t{font-size:20px;font-weight:600;letter-spacing:-.015em;margin:0 0 10px}
+.time{color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px;margin:0 0 16px}
+.trans{display:flex;align-items:center;gap:12px}
+.tgrp,.speed{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--hov)}
+.ib{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;color:var(--ink)}
+.ib:hover{background:var(--bg)}
+.play,.speed button[aria-pressed=true]{background:var(--bg);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(10,22,48,.1)}
+.play:hover{background:var(--bg);color:var(--acc)}
+.speed{margin-left:auto}
+.speed button{min-width:40px;min-height:40px;padding:0 6px;border-radius:9px;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.speed button:hover{color:var(--ink)}.speed button[aria-pressed=true]{color:var(--ink);font-weight:600}
+.scrub{position:relative;margin-top:14px;height:28px}
+.scrub input{position:absolute;inset:0;width:100%;margin:0;accent-color:var(--acc);height:28px}
+.ticks{position:absolute;left:8px;right:8px;top:0;height:4px;pointer-events:none}.ticks i{position:absolute;top:0;width:1px;height:4px;background:var(--mute)}
+.chap{list-style:none;margin:0;padding:0}
+.chap button{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:baseline;width:100%;min-height:40px;padding:8px 0;text-align:left;color:var(--ink)}
+.chap button:hover .cn{color:var(--acc)}
+.tc{color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px}
+.chap button.on .cn{color:var(--acc);font-weight:500}
+.chap button i{position:absolute;left:44px;bottom:2px;height:2px;width:0;max-width:calc(100% - 44px);background:var(--acc);border-radius:1px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:40px}
+.row input[type=range]{width:120px;accent-color:var(--acc)}
+.row output{font-variant-numeric:tabular-nums;width:2.6ch;text-align:right}
+.hint{font-size:13px;color:var(--mute);margin:2px 0 0}
+.sw{appearance:none;width:36px;height:22px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .2s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 2px rgba(10,22,48,.25)}
+.sw:checked{background:var(--acc)}.sw:checked::after{transform:translateX(14px)}
+.kh{font-size:15px;font-weight:600;margin:0 0 8px}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:13px}.keys dt,.keys dd{padding:0;border:0;margin:0}.keys dt{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:500}.keys dd{color:var(--mute)}
+.soon p{margin:0 0 10px}
+@media (max-width:1280px){.shell{grid-template-columns:minmax(0,1fr) 300px;gap:32px}.lib{grid-column:1/-1;position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:4px}.lib h2,.srch{display:none}.plist{display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x mandatory}.plist li{flex:0 0 220px;scroll-snap-align:start}}
+@media (max-width:980px){.shell{grid-template-columns:minmax(0,1fr);gap:24px}.desk{position:static;order:-1}.col{display:contents}.lib{order:-3}.screen{order:-2}.det{order:1;margin-top:8px}}
+</style>
+  <aside class="desk" aria-label="Player controls">
+    <div class="blk soon" id="soon" hidden>
+      <p class="now-t">This explainer is being made</p>
+      <p class="hint" style="font-size:15px;margin-bottom:12px">Papers with the most requests on GitHub get made first.</p>
+      <a href="#">Ask for it on GitHub ↗</a>
+    </div>
+    <div id="deskc" style="display:contents">
+      <div class="blk">
+        <p class="now-t" id="nowT">Dropout</p>
+        <ol class="chap" id="chap" aria-label="Chapters"></ol>
+      </div>
+      <div class="blk">
+        <div class="row"><label for="p">Drop probability</label><span><input id="p" type="range" min="0.1" max="0.9" step="0.1" value="0.5"> <output id="pv" for="p">0.5</output></span></div>
+        <p class="hint">Changes which units drop in The mask, Survivors learn and Why it works.</p>
+      </div>
+      <div class="blk">
+        <p class="kh">Keyboard</p>
+        <dl class="keys"><dt>K or Space</dt><dd>Play or pause</dd><dt>J and L</dt><dd>Back or forward 10 seconds</dd><dt>N and P</dt><dd>Next or previous chapter</dd><dt>C</dt><dd>Captions</dd><dt>M</dt><dd>Mute narration</dd><dt>T</dt><dd>Theatre mode</dd><dt>F</dt><dd>Full screen</dd></dl>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
+<script>
+{
+
+const T = 128;
+const CH = [['Dropout',0],['The problem',7],['Co-adaptation',17],['The mask',27],['Survivors learn',41],['Weight cap',51],['Training recipe',65],['Test time',77],['Why it works',86],['MNIST results',99],['Across benchmarks',111]];
+const SRC = ['Abstract','Abstract','Abstract','Main text','Main text','Main text and Appendix A.1','Appendix A.1','Main text','Main text','Fig. 1, main text and Appendix A','Main text and Appendices B to E'];
+const CAPS = [[0,'Dropout, 2012. A simple trick that changed how neural networks are trained.'],[7,'A big network can keep driving training error down while test error climbs back up.'],[12,'It is memorising the training set instead of learning from it.'],[17,'Part of the reason: hidden units co-adapt.'],[20.5,'A unit becomes useful only alongside a few specific partners.'],[23,'Take its partner away and it stops being useful.'],[27,'The fix: on every training case, drop each hidden unit with probability one half.'],[33,'On MNIST they also drop 20% of the input pixels. Each case trains a different thinned network.'],[41,'The input flows forward through the units that survived.'],[46.6,'The error flows back through the same units. Dropped units learn nothing from this case.'],[51,'A detail that is easy to miss: there is no weight penalty.'],[54.5,'Instead each hidden unit gets a cap on the length of its incoming weight vector. If an update goes past it, the weights are scaled back.'],[60.4,'The cap is what lets training start with a very large learning rate.'],[65,'The MNIST recipe: the learning rate starts at 10 and shrinks by a factor of 0.998 every epoch.'],[69.8,'Momentum climbs from 0.5 to 0.99 over the first 500 epochs. Training runs for 3,000 epochs in minibatches of 100.'],[77,'At test time nothing is dropped.'],[79,'Instead every unit\u2019s outgoing weights are halved, keeping the next layer\u2019s input on the scale it saw in training.'],[86,'Every training case trained a different thinned network.'],[88.6,'That makes dropout an extreme form of bagging: each model sees a single case, and all of them share weights.'],[92.8,'The halved network approximates averaging all of them in a single pass.'],[94.4,'With one hidden layer and a softmax output, it is exactly the geometric mean of all two to the N networks.'],[99,'On MNIST, the best earlier backprop result was 160 test errors.'],[102,'Dropout with the weight cap brings that to about 130. Dropping 20% of the pixels as well brings it to about 110.'],[106,'Fine-tuning pretrained networks with dropout gives 92 errors, and 79 for a deep Boltzmann machine, a record without prior knowledge or extra data.'],[111.2,'It carries over to speech. On TIMIT, 22.7% falls to 19.7%.'],[113.8,'On CIFAR-10, error falls from 16.6% to 15.6%. On ImageNet, one network goes from 48.6% to 42.4%.'],[118,'And on Reuters news stories, from 31.05% to 29.62%.'],[121.6,'New records for speech and object recognition.'],[124,'Dropout. Hinton, Srivastava, Krizhevsky, Sutskever, Salakhutdinov. 2012.']];
+
+// ---------- motion helpers (same model as Remotion: everything is a function of time) ----------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const E = { expo: (x) => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x), out: (x) => 1 - Math.pow(1 - x, 3), io: (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, back: (x) => { const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); } };
+const seg = (t, a, b, e = E.expo) => e(clamp((t - a) / (b - a)));
+const win = (t, a, b, c, d) => Math.min(seg(t, a, b), 1 - seg(t, c, d, E.io));
+const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('svg'), ovl = document.getElementById('ovl'), screen = document.getElementById('screen');
+const el = (tag, at = {}, par = svg) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); par.appendChild(n); return n; };
+const set = (n, at) => { for (const k in at) n.setAttribute(k, at[k]); };
+// overlay text placed in 1600x900 frame units; sizes in cqw so it scales with the screen
+const ov = (html, x, y, size, extra = '') => { const d = document.createElement('div'); d.className = 'ov'; d.innerHTML = html; d.style.cssText += 'left:' + x / 16 + '%;top:' + y / 9 + '%;font-size:' + size / 16 + 'cqw;' + extra; ovl.appendChild(d); return d; };
+const place = (d, o, dx = 0, dy = 0, s = 1) => { d.style.opacity = o; d.style.visibility = o > .001 ? 'visible' : 'hidden'; d.style.transform = 'translate(-50%,-50%) translate(' + dx / 16 + 'cqw,' + dy / 16 + 'cqw) scale(' + s + ')'; };
+
+// ---------- persistent labels ----------
+const chLabel = ov('', 96, 74, 20, 'transform:none;font-weight:500;color:var(--smute);left:6%;');
+const brandL = ov('Dropout · 2012', 1504, 74, 20, 'color:var(--smute);');
+
+// ---------- scene 1: title ----------
+const word = 'Dropout';
+const tWrap = ov('', 800, 380, 210, 'font-weight:700;letter-spacing:-.055em;overflow:hidden;padding:0 .04em;line-height:1.1');
+const letters = [...word].map((ch) => { const s = document.createElement('span'); s.textContent = ch; s.style.display = 'inline-block'; tWrap.appendChild(s); return s; });
+const tSub = ov('Improving neural networks by preventing co-adaptation of feature detectors', 800, 530, 30, 'color:var(--sink);font-weight:500;');
+const tMeta = ov('Hinton, Srivastava, Krizhevsky, Sutskever, Salakhutdinov · arXiv 1207.0580', 800, 590, 22, 'color:var(--smute)');
+
+// ---------- scene 2: schematic error chart ----------
+const gChart = el('g');
+const X0 = 330, X1 = 1270, Y0 = 200, Y1 = 660;
+const train = (x) => Y0 + 40 + 360 * (1 - Math.exp(-3.2 * x));
+const test = (x) => Y0 + 40 + 300 * (1 - Math.exp(-4 * x)) - 430 * Math.pow(Math.max(0, x - .4), 2);
+const path = (f) => { let d = ''; for (let i = 0; i <= 120; i++) { const x = i / 120; d += (i ? 'L' : 'M') + (X0 + x * (X1 - X0)).toFixed(1) + ' ' + f(x).toFixed(1); } return d; };
+let gapD = 'M'; for (let i = 0; i <= 60; i++) { const x = .4 + .6 * i / 60; gapD += (i ? 'L' : '') + (X0 + x * (X1 - X0)) + ' ' + test(x); } for (let i = 60; i >= 0; i--) { const x = .4 + .6 * i / 60; gapD += 'L' + (X0 + x * (X1 - X0)) + ' ' + train(x); }
+const gap = el('path', { d: gapD + 'Z', class: 's-acc', opacity: 0 }, gChart);
+const axes = el('path', { d: `M${X0} ${Y0}V${Y1}H${X1}`, class: 'k-mute', 'stroke-width': 2, fill: 'none', pathLength: 1, 'stroke-dasharray': 1 }, gChart);
+const pTrain = el('path', { d: path(train), class: 'k-ink', 'stroke-width': 5, fill: 'none', 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': 1 }, gChart);
+const pTest = el('path', { d: path(test), class: 'k-acc', 'stroke-width': 5, fill: 'none', 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': 1 }, gChart);
+const lTrain = ov('Training error', 1270, train(1) + 34, 24, 'color:var(--sink);transform-origin:right');
+const lTest = ov('Test error', 1270, test(1) - 36, 24, 'color:var(--acc)');
+const lAxisX = ov('Training time →', 800, 700, 20, 'color:var(--smute)');
+const lSch = ov('Schematic', 360, 186, 18, 'color:var(--smute);border:1px solid var(--sline);padding:.15em .6em;border-radius:99px');
+const memo = ov('Memorising, not learning', X0 + .78 * (X1 - X0), (train(.78) + test(.78)) / 2, 26, 'background:var(--acc);color:var(--on-accent);font-weight:600;padding:.35em .8em;border-radius:99px');
+
+// ---------- the network object (scenes 3 to 7) ----------
+const LAY = [{ x: 560, n: 4 }, { x: 720, n: 6 }, { x: 880, n: 6 }, { x: 1040, n: 3 }];
+const CX = 800, CY = 430;
+const geom = []; LAY.forEach((L, li) => { for (let i = 0; i < L.n; i++) geom.push({ li, x: L.x, y: CY + (i - (L.n - 1) / 2) * 78, hid: li === 1 || li === 2 }); });
+const pairs = []; for (let a = 0; a < geom.length; a++) for (let b = 0; b < geom.length; b++) if (geom[b].li === geom[a].li + 1) pairs.push([a, b]);
+const buildNet = (par, big) => {
+  const g = el('g', {}, par);
+  const edges = pairs.map(([a, b]) => el('line', { x1: geom[a].x, y1: geom[a].y, x2: geom[b].x, y2: geom[b].y, class: 'k-ink', 'stroke-width': big ? 1.6 : 2.4, opacity: .2 }, g));
+  const nodes = geom.map((u) => ({ ring: el('circle', { cx: u.x, cy: u.y, r: 15, fill: 'none', class: 'k-mute', 'stroke-width': 2, 'stroke-dasharray': '4 5', opacity: 0 }, g), dot: el('circle', { cx: u.x, cy: u.y, r: u.hid ? 17 : 13, class: u.hid ? 's-ink' : 's-mute' }, g) }));
+  return { g, edges, nodes };
+};
+const gNet = el('g');
+const coLink = el('line', { class: 'k-acc', 'stroke-width': 7, 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 }, gNet);
+const net = buildNet(gNet, true);
+const A = 7, B = 12; // a co-adapted pair: layer 1 unit 3, layer 2 unit 2
+set(coLink, { x1: geom[A].x, y1: geom[A].y, x2: geom[B].x, y2: geom[B].y });
+const lPair = ov('Co-adapted pair', 800, 230, 24, 'color:var(--acc);font-weight:600');
+const lCase = ov('', 640, 196, 24, 'color:var(--sink);font-variant-numeric:tabular-nums');
+const lP = ov('', 960, 196, 24, 'color:var(--smute);font-variant-numeric:tabular-nums');
+const lFwd = ov('Forward pass →', 560, 196, 24, 'color:var(--acc);font-weight:600');
+const lBack = ov('← Error flows back', 1040, 196, 24, 'color:var(--sback);font-weight:600');
+const call = ov('<div style="display:flex;align-items:center;gap:.7em">Outgoing weights × 0.5<span style="display:inline-block;width:5em;height:.35em;border-radius:99px;background:var(--sline);overflow:hidden"><b id="wbar" style="display:block;height:100%;width:100%;background:var(--sink)"></b></span></div>', 800, 196, 24, 'color:var(--sink);font-weight:500');
+const wbar = call.querySelector('#wbar');
+
+// particles for the forward and backward passes
+const gSpark = el('g');
+const sparks = Array.from({ length: 8 }, () => ({ trail: el('line', { 'stroke-width': 6, 'stroke-linecap': 'round', opacity: 0 }, gSpark), dot: el('circle', { r: 8, opacity: 0 }, gSpark) }));
+
+// crowd of thinned networks
+const gCrowd = el('g');
+const minis = Array.from({ length: 8 }, () => buildNet(gCrowd, false));
+const lCrowd = ov('≈ the average of all 2<sup style="font-size:.6em">N</sup> thinned networks', 800, 196, 26, 'color:var(--sink);font-weight:600');
+const lExact = ov('Exact for one hidden layer with a softmax output', 800, 690, 20, 'color:var(--smute)');
+
+// ---------- scene 8: results ----------
+const rHead = ov('Lower test error on every benchmark it tried', 800, 330, 46, 'font-weight:600;letter-spacing:-.02em');
+const chipRow = ov('', 800, 470, 26, 'display:flex;gap:.6em');
+const chips = ['MNIST', 'TIMIT', 'CIFAR-10', 'ImageNet', 'Reuters'].map((n) => { const c = document.createElement('span'); c.innerHTML = '<span style="color:var(--acc);margin-right:.4em">✓</span>' + n; c.style.cssText = 'display:inline-block;border:1px solid var(--sline);padding:.45em .9em;border-radius:99px;background:var(--schip);opacity:0'; chipRow.appendChild(c); return c; });
+const rRec = ov('New records in speech and object recognition', 800, 580, 26, 'color:var(--smute)');
+const endT = ov('Dropout', 800, 410, 120, 'font-weight:700;letter-spacing:-.05em');
+const endM = ov('Hinton et al. · 2012 · arXiv 1207.0580', 800, 520, 24, 'color:var(--smute)');
+
+// ---------- masks: which hidden units each case drops (depends on p) ----------
+let p = .5, seedV = 11;
+const rnd = () => { seedV = (seedV * 16807) % 2147483647; return (seedV - 1) / 2147483646; };
+let cases = [], crowd = [], waves = [];
+const hidden = geom.map((u, i) => u.hid ? i : -1).filter((i) => i >= 0);
+const mk = () => { const m = new Set(); { const ins = geom.map((u, i) => i).filter((i) => geom[i].li === 0); ins.forEach((i) => { if (rnd() < .2) m.add(i); }); if (ins.every((i) => m.has(i))) m.delete(ins[0]); } for (const li of [1, 2]) { const L = hidden.filter((i) => geom[i].li === li); let kept = 0; L.forEach((i) => { if (rnd() < p) m.add(i); else kept++; }); if (!kept) m.delete(L[Math.floor(rnd() * L.length)]); } return m; };
+const keptIn = (li, m) => geom.map((u, i) => i).filter((i) => geom[i].li === li && !m.has(i));
+const build = () => {
+  seedV = 11; cases = Array.from({ length: 10 }, mk); crowd = Array.from({ length: 8 }, mk);
+  const d = cases[9];
+  waves = Array.from({ length: 5 }, (_, w) => Array.from({ length: 8 }, () => { const c = [0, 1, 2, 3].map((li) => { const k = keptIn(li, d); return k[Math.floor(rnd() * k.length)]; }); return w >= 3 ? c.reverse() : c; }));
+};
+build();
+
+// ---------- render one moment ----------
+const ALL = new Set();
+const unitOn = (t) => {
+  // returns the mask in effect and its blend
+  if (t < 28) return [ALL, ALL, 1];
+  if (t < 41) { const c = Math.min(9, Math.floor((t - 28) / 1.4)); const prev = c ? cases[c - 1] : ALL; return [prev, cases[c], seg(t - 28 - c * 1.4, 0, .4, E.out)]; }
+  if (t < 51) return [cases[9], cases[9], 1];
+  return [cases[9], ALL, E.out(clamp((t - 51.2 - 0) / 1.2))];
+};
+const chOf = (t) => { let c = 0; CH.forEach(([, s], i) => { if (t >= s) c = i; }); return c; };
+
+const renderOld = (t) => {
+  // persistent labels
+  const c = chOf(t), lt = t - CH[c][1];
+  chLabel.textContent = CH[c][0]; chLabel.style.visibility = 'visible'; chLabel.style.opacity = c === 0 ? 0 : seg(lt, 0, .5) * (1 - seg(t, 77, 77.6));
+  chLabel.style.transform = 'translateY(' + (1 - seg(lt, 0, .5)) * 10 + 'px)';
+  place(brandL, c === 0 ? 0 : .9 * (1 - seg(t, 77, 77.6)));
+
+  // title
+  letters.forEach((s, i) => { const k = seg(t, .25 + i * .06, 1.05 + i * .06); s.style.transform = 'translateY(' + (1 - k) * 105 + '%)'; });
+  const tOut = seg(t, 6.2, 7, E.io);
+  place(tWrap, 1 - tOut, 0, -tOut * 40, 1 - tOut * .06);
+  place(tSub, seg(t, 1.1, 1.9) * (1 - tOut), 0, (1 - seg(t, 1.1, 1.9)) * 16 - tOut * 40);
+  place(tMeta, seg(t, 1.5, 2.3) * (1 - tOut), 0, (1 - seg(t, 1.5, 2.3)) * 16 - tOut * 40);
+
+  // chart
+  const cOn = win(t, 7, 7.4, 16.2, 17);
+  gChart.style.display = cOn > 0 ? '' : 'none';
+  if (cOn > 0) {
+    gChart.setAttribute('opacity', cOn);
+    set(axes, { 'stroke-dashoffset': 1 - seg(t, 7.2, 8.2, E.io) });
+    set(pTrain, { 'stroke-dashoffset': 1 - seg(t, 8, 10.6, E.io) });
+    set(pTest, { 'stroke-dashoffset': 1 - seg(t, 8.5, 11.4, E.io) });
+    set(gap, { opacity: .16 * seg(t, 11.4, 12.4) });
+  }
+  place(lTrain, seg(t, 10.2, 10.8) * cOn, 0, 0); lTrain.style.transform += ' translateX(-50%)';
+  place(lTest, seg(t, 11, 11.6) * cOn, 0, 0); lTest.style.transform += ' translateX(-50%)';
+  place(lAxisX, seg(t, 8, 8.6) * cOn); place(lSch, seg(t, 8, 8.6) * cOn);
+  const mk1 = seg(t, 12.2, 12.9, E.back); place(memo, clamp(mk1) * cOn, 0, 0, .7 + .3 * mk1);
+
+  // network: visibility, framing and dimming
+  const nIn = seg(t, 17.2, 18.2), nOut = seg(t, 70.4, 71.2, E.io);
+  const shrink = seg(t, 60, 61.2, E.io) * (1 - seg(t, 65.5, 67.2, E.io));
+  const nVis = nIn * (1 - nOut);
+  gNet.style.display = nVis > 0 ? '' : 'none';
+  if (nVis > 0) {
+    const s = 1 - .56 * shrink;
+    set(gNet, { opacity: nVis, transform: `translate(${CX} ${CY}) scale(${s}) translate(${-CX} ${-CY})` });
+    const dim = t < 26 ? seg(t, 18, 18.8) * (1 - seg(t, 25.6, 26.6, E.io)) : 0;
+    const [m0, m1, k] = unitOn(t);
+    const half = seg(t, 53, 54.6, E.io) * (1 - seg(t, 67.2, 68.4));
+    const aOut = seg(t, 23, 23.5, E.out) * (1 - seg(t, 25.8, 26.6, E.io));
+    const pulse = t > 19.6 && t < 23 ? Math.sin((t - 19.6) * 7) * .08 : 0;
+    const on = geom.map((u, i) => { let v = lerp(m0.has(i) ? 0 : 1, m1.has(i) ? 0 : 1, k); if (i === A) v *= 1 - aOut; return v; });
+    geom.forEach((u, i) => {
+      const n = net.nodes[i], v = on[i];
+      const isPair = i === A || i === B;
+      let a = 1 - dim * (isPair ? 0 : .78);
+      if (i === B) a *= 1 - .6 * seg(t, 23.4, 24.2) * (1 - seg(t, 25.8, 26.6));
+      const grow = isPair ? 1 + .35 * seg(t, 18.4, 19.2, E.back) * (1 - seg(t, 25.6, 26.6)) + pulse : 1;
+      const wob = i === B ? Math.sin(t * 40) * 3 * seg(t, 23.4, 23.8) * (1 - seg(t, 24, 24.6)) : 0;
+      set(n.dot, { r: (u.hid ? 17 : 13) * (.35 + .65 * v) * grow, opacity: a * (.15 + .85 * v), cx: u.x + wob, class: isPair && dim > .02 ? 's-acc' : (u.hid ? 's-ink' : 's-mute') });
+      set(n.ring, { opacity: (1 - v) * .9 * a });
+    });
+    pairs.forEach(([a, b], j) => {
+      const w = Math.min(on[a], on[b]) * (geom[a].hid ? 1 - .5 * half : 1);
+      set(net.edges[j], { opacity: (.06 + .22 * w) * (1 - dim * .8), 'stroke-width': 1.6 * (1 - .4 * half) });
+    });
+    set(coLink, { 'stroke-dashoffset': 1 - seg(t, 18.8, 19.6, E.io) * (1 - seg(t, 23, 23.4)), opacity: 1 - seg(t, 25.6, 26.2) });
+  }
+  place(lPair, seg(t, 19.2, 19.8) * (1 - seg(t, 25.6, 26.2)));
+  const mOn = win(t, 27.6, 28.2, 40.6, 41.2);
+  const cIdx = Math.min(9, Math.max(0, Math.floor((t - 28) / 1.4)));
+  lCase.textContent = 'Training case ' + (cIdx + 1); lP.textContent = 'inputs 20% · hidden p = ' + p.toFixed(1);
+  place(lCase, mOn); place(lP, mOn);
+  place(lFwd, win(t, 41.8, 42.4, 46.2, 46.6)); place(lBack, win(t, 46.6, 47.2, 50.4, 51));
+  const cl = win(t, 52.8, 53.4, 59.4, 60); place(call, cl); wbar.style.width = (100 - 50 * seg(t, 53, 54.6, E.io)) + '%';
+
+  // particles
+  const starts = [41.8, 43.2, 44.6, 46.6, 48.2];
+  let w = -1; starts.forEach((s, i) => { if (t >= s && t < s + 1.7) w = i; });
+  gSpark.style.display = w < 0 ? 'none' : '';
+  if (w >= 0) {
+    const q = clamp((t - starts[w]) / 1.6), back = w >= 3;
+    sparks.forEach((s, i) => {
+      const ch = waves[w][i], qq = clamp(q * 1.15 - i * .02);
+      const pos = (x) => { const f = clamp(x) * 3, sI = Math.min(2, Math.floor(f)), r = f - sI; const a = geom[ch[sI]], b = geom[ch[sI + 1]]; return [lerp(a.x, b.x, r), lerp(a.y, b.y, r)]; };
+      const [x, y] = pos(E.io(qq)), [x0, y0] = pos(E.io(qq) - .08);
+      const o = Math.sin(Math.PI * qq);
+      const cls = back ? 's-back' : 's-acc';
+      set(s.dot, { cx: x, cy: y, opacity: o, class: cls });
+      set(s.trail, { x1: x0, y1: y0, x2: x, y2: y, opacity: o * .5, class: back ? 'k-back' : 'k-acc' });
+    });
+  }
+
+  // crowd of thinned networks
+  const crowdOn = seg(t, 60.8, 61.6) * (1 - seg(t, 66.6, 67.4, E.io));
+  gCrowd.style.display = crowdOn > 0 ? '' : 'none';
+  if (crowdOn > 0) {
+    minis.forEach((m, i) => {
+      const col = i % 4, row = Math.floor(i / 4);
+      const gx = 380 + col * 280, gy = 300 + row * 300;
+      const out = seg(t, 61 + i * .08, 62.4 + i * .08) * (1 - seg(t, 65.5 + i * .05, 67 + i * .05, E.io));
+      const x = lerp(CX, gx, out), y = lerp(CY, gy, out), s = .3;
+      set(m.g, { transform: `translate(${x} ${y}) scale(${s}) translate(${-CX} ${-CY})`, opacity: crowdOn * (.25 + .75 * out) });
+      const mask = crowd[i];
+      geom.forEach((u, j) => { const off = mask.has(j); set(m.nodes[j].dot, { opacity: off ? .12 : 1 }); set(m.nodes[j].ring, { opacity: 0 }); });
+      pairs.forEach(([a, b], j) => set(m.edges[j], { opacity: mask.has(a) || mask.has(b) ? .03 : .3 }));
+    });
+  }
+  place(lCrowd, win(t, 66.8, 67.4, 70.2, 70.8)); place(lExact, win(t, 67.8, 68.4, 70.2, 70.8));
+
+  // results and end card
+  const rOut = seg(t, 77, 77.6, E.io);
+  place(rHead, seg(t, 71.6, 72.4) * (1 - rOut), 0, (1 - seg(t, 71.6, 72.4)) * 20);
+  place(chipRow, t > 72 && t < 77.8 ? 1 : 0);
+  chips.forEach((ch, i) => { const k = seg(t, 72.4 + i * .14, 73.2 + i * .14, E.back); ch.style.opacity = clamp(k) * (1 - rOut); ch.style.transform = 'translateY(' + (1 - clamp(k)) * 1.2 + 'em) scale(' + (.85 + .15 * k) + ')'; });
+  place(rRec, seg(t, 74.5, 75.1) * (1 - rOut));
+  place(endT, seg(t, 77.6, 78.4), 0, (1 - seg(t, 77.6, 78.4)) * 20); place(endM, seg(t, 78, 78.8));
+};
+
+// ---------- scenes added for the paper's method details and real results ----------
+const K = window.katex;
+const tex = (s, plain) => { try { return K ? K.renderToString(s, { throwOnError: false }) : esc0(plain || s); } catch (e) { return esc0(plain || s); } };
+function esc0(s) { return String(s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]); }
+
+// weight cap: a unit's incoming weight vector inside a circle of radius sqrt(l)
+const gCap = el('g');
+const O = [470, 420], RC = 170;
+el('path', { d: `M${O[0] - 240} ${O[1]}H${O[0] + 240}M${O[0]} ${O[1] - 240}V${O[1] + 240}`, class: 'k-line', 'stroke-width': 2, fill: 'none' }, gCap);
+el('circle', { cx: O[0], cy: O[1], r: RC, class: 's-acc', opacity: .06 }, gCap);
+const capRing = el('circle', { cx: O[0], cy: O[1], r: RC, fill: 'none', class: 'k-acc', 'stroke-width': 2.5, 'stroke-dasharray': '7 7' }, gCap);
+const vIn = el('line', { x1: O[0], y1: O[1], class: 'k-acc', 'stroke-width': 6, 'stroke-linecap': 'round' }, gCap);
+const vOut = el('line', { class: 'k-back', 'stroke-width': 6, 'stroke-linecap': 'round', 'stroke-dasharray': '2 10' }, gCap);
+const vHead = el('path', { d: 'M0 0L-22 -11L-22 11Z', class: 's-acc' }, gCap);
+el('circle', { cx: O[0], cy: O[1], r: 6, class: 's-ink' }, gCap);
+const lCapEq = ov(tex('\\lVert \\mathbf{w} \\rVert^{2} \\le l', '|w|² ≤ l'), O[0], O[1] - RC - 34, 30, 'color:var(--acc)');
+const lCapL = ov('l = 15 on MNIST, chosen by cross-validation', O[0], O[1] + RC + 40, 20, 'color:var(--smute)');
+const rCap1 = ov('No weight penalty.<br>A cap on each unit instead.', 1130, 330, 42, 'font-weight:600;letter-spacing:-.02em;line-height:1.1;white-space:normal;width:34cqw');
+const rCap2 = ov(tex('\\text{if } \\lVert \\mathbf{w} \\rVert^{2} > l:\\quad \\mathbf{w} \\leftarrow \\mathbf{w}\\,\\frac{\\sqrt{l}}{\\lVert \\mathbf{w} \\rVert}', 'if |w|² > l: w ← w·√l/|w|'), 1130, 470, 28, '');
+const rCap3 = ov('Lets training start with a very large learning rate', 1130, 560, 22, 'color:var(--smute)');
+const capKeys = [[52.6, 0, 30], [53.4, 115, 30], [54.6, 115, 30], [55.4, 235, 30], [56, 235, 30], [56.8, RC, 30], [58, RC, 30], [58.8, 250, 64], [59.4, 250, 64], [60.2, RC, 64]];
+const capAt2 = (t) => {
+  if (t <= capKeys[0][0]) return [0, 30];
+  for (let i = 0; i < capKeys.length - 1; i++) { const [a, l0, g0] = capKeys[i], [b, l1, g1] = capKeys[i + 1]; if (t <= b) { const k = E.io(clamp((t - a) / (b - a))); return [lerp(l0, l1, k), lerp(g0, g1, k)]; } }
+  return [RC, 64];
+};
+
+// training recipe: learning rate decay and momentum ramp, drawn from the stated values
+const gRec = el('g');
+const CHT = [{ x0: 230, x1: 730 }, { x0: 870, x1: 1370 }], CY0 = 210, CY1 = 460;
+const lrPath = (() => { let d = ''; for (let i = 0; i <= 150; i++) { const ep = i / 150 * 3000, y = CY1 - (10 * Math.pow(0.998, ep)) / 10 * (CY1 - CY0); d += (i ? 'L' : 'M') + (CHT[0].x0 + i / 150 * 500).toFixed(1) + ' ' + y.toFixed(1); } return d; })();
+const moPath = (() => { let d = ''; for (let i = 0; i <= 150; i++) { const ep = i / 150 * 3000, pv = 0.5 + 0.49 * Math.min(ep, 500) / 500, y = CY1 - (pv - 0.4) / 0.6 * (CY1 - CY0); d += (i ? 'L' : 'M') + (CHT[1].x0 + i / 150 * 500).toFixed(1) + ' ' + y.toFixed(1); } return d; })();
+CHT.forEach((c) => el('path', { d: `M${c.x0} ${CY0}V${CY1}H${c.x1}`, class: 'k-mute', 'stroke-width': 2, fill: 'none' }, gRec));
+const pLr = el('path', { d: lrPath, class: 'k-acc', 'stroke-width': 5, fill: 'none', 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': 1 }, gRec);
+const pMo = el('path', { d: moPath, class: 'k-ink', 'stroke-width': 5, fill: 'none', 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': 1 }, gRec);
+const t500 = CHT[1].x0 + 500 / 3000 * 500;
+el('path', { d: `M${t500} ${CY0 + 10}V${CY1}`, class: 'k-mute', 'stroke-width': 1.5, 'stroke-dasharray': '5 6' }, gRec);
+const recLbl = [
+  ov(tex('\\epsilon_t = \\epsilon_0\\, f^{\\,t},\\quad \\epsilon_0 = 10,\\; f = 0.998', 'ε_t = ε_0·f^t, ε_0 = 10, f = 0.998'), 480, 160, 26, ''),
+  ov('Momentum: 0.5 rising to 0.99 over the first 500 epochs', 1120, 160, 22, ''),
+  ov('Learning rate', 250, 196, 17, 'color:var(--smute);transform-origin:left'),
+  ov('Momentum', 890, 196, 17, 'color:var(--smute)'),
+  ov('0', 230, 488, 16, 'color:var(--smute)'), ov('3,000 epochs', 700, 488, 16, 'color:var(--smute)'),
+  ov('0', 870, 488, 16, 'color:var(--smute)'), ov('500', t500, 488, 16, 'color:var(--smute)'), ov('3,000 epochs', 1340, 488, 16, 'color:var(--smute)')
+];
+const recEq = ov(tex('\\Delta w^{t} = p^{t}\\,\\Delta w^{t-1} - (1 - p^{t})\\,\\epsilon^{t}\\,\\langle \\nabla_{w} L \\rangle', 'Δw_t = p_t Δw_(t−1) − (1 − p_t) ε_t ⟨∇L⟩'), 800, 540, 28, '');
+const recNote = ov('Appendix A.1 prints the momentum formula with p<sub>i</sub> and p<sub>f</sub> swapped. We follow its text: 0.5 rising to 0.99.', 800, 598, 17, 'color:var(--smute)');
+
+// result bars, every value as reported in the paper
+const gBars = el('g');
+const bars = [];
+const barRow = (label, val, max, x0, w, y, h, hot, valTxt, size = 19) => {
+  const r = el('rect', { x: x0, y: y - h / 2, height: h, width: 0, rx: 3, class: hot ? 's-acc' : 's-mute', opacity: hot ? 1 : .32 }, gBars);
+  const l = ov(label, x0 - 14, y, size, 'color:var(--sink);text-align:right');
+  const v = ov(valTxt, x0, y, size, 'font-weight:600;font-variant-numeric:tabular-nums;color:' + (hot ? 'var(--acc)' : 'var(--sink)'));
+  const b = { r, l, v, full: val / max * w, x0, y }; bars.push(b); return b;
+};
+const mn = [];
+const MX = 640, MW = 700;
+mn.push(barRow('Best earlier backprop result*', 160, 160, MX, MW, 210, 30, false, '160'));
+mn.push(barRow('50% dropout + weight cap', 130, 160, MX, MW, 256, 30, true, 'about 130'));
+mn.push(barRow('+ 20% of pixels dropped', 110, 160, MX, MW, 302, 30, true, 'about 110'));
+mn.push(barRow('DBN, standard fine-tuning', 118, 160, MX, MW, 402, 24, false, '118'));
+mn.push(barRow('DBN, dropout fine-tuning', 92, 160, MX, MW, 438, 24, true, '92'));
+mn.push(barRow('DBM, standard fine-tuning', 94, 160, MX, MW, 488, 24, false, 'about 94'));
+mn.push(barRow('DBM, dropout fine-tuning', 79, 160, MX, MW, 524, 24, true, '79, a record'));
+const mnT = ov('MNIST test errors, out of 10,000 images', 800, 150, 30, 'font-weight:600;letter-spacing:-.015em');
+const mnG = ov('Pretrained networks, then fine-tuned', MX - 14, 362, 17, 'color:var(--smute);text-align:right');
+const mnF = ov('* Without pretraining, weight sharing or enhanced training data. Source: Fig. 1 and Appendix A.', 800, 586, 16, 'color:var(--smute)');
+const PANELS = [
+  { title: 'TIMIT speech, frame error %', x: 270, y: 196, rows: [['No dropout', 22.7, 0], ['Dropout', 19.7, 1]] },
+  { title: 'CIFAR-10 images, error %', x: 830, y: 196, rows: [['Earlier best', 18.5, 0], ['No dropout', 16.6, 0], ['Dropout', 15.6, 1]] },
+  { title: 'ImageNet, error %', x: 270, y: 430, rows: [['2010 winner', 47.2, 0], ['Earlier best', 45.7, 0], ['No dropout', 48.6, 0], ['Dropout', 42.4, 1]] },
+  { title: 'Reuters news, error %', x: 830, y: 430, rows: [['No dropout', 31.05, 0], ['Dropout', 29.62, 1]] }
+];
+const PSTART = [111.6, 113.8, 115.2, 118];
+PANELS.forEach((pn) => {
+  const mx = Math.max(...pn.rows.map((r) => r[1]));
+  pn.t = ov(pn.title, pn.x - 10, pn.y, 20, 'font-weight:600;transform-origin:left');
+  pn.b = pn.rows.map(([n, v, hot], i) => barRow(n, v, mx, pn.x + 150, 300, pn.y + 44 + i * 36, 24, hot, String(v), 17));
+});
+const bnF = ov('Lower is better. The paper calls the TIMIT figure a recognition rate; it falls with dropout, so we read it as an error rate.', 800, 612, 16, 'color:var(--smute)');
+const recHead = ov('New records for speech and object recognition', 800, 420, 44, 'font-weight:600;letter-spacing:-.02em');
+const lBag = ov('An extreme form of bagging: every model sees one case, and all share weights', 800, 196, 24, 'color:var(--sink)');
+const lGeo = ov(tex('\\text{One hidden layer + softmax: the mean network} = \\text{geometric mean of all } 2^{N} \\text{ thinned networks}', 'One hidden layer + softmax: mean network = geometric mean of all 2^N networks'), 800, 196, 22, 'color:var(--sink)');
+
+const showBar = (b, k, txt) => { set(b.r, { width: b.full * k }); place(b.l, clamp(k * 3)); place(b.v, clamp(k * 2 - 1), (b.full * k + 12) / 1); b.v.style.transform += ' translateX(50%)'; b.l.style.transform += ' translateX(-50%)'; };
+
+const render = (t) => {
+  // the original scenes run on their own clock; the two new chapters sit between them
+  const old = t < 51 ? t : t < 77 ? 50.99 : t - 26;
+  renderOld(old);
+  const inNew = t >= 51 && t < 77;
+  if (inNew) { gNet.style.display = 'none'; place(lBack, 0); }
+  if (t >= 77 && t < 78.2) gNet.setAttribute('opacity', String(Number(gNet.getAttribute('opacity') || 1) * seg(t, 77, 78)));
+  if (t >= 97) { place(rHead, 0); place(chipRow, 0); place(rRec, 0); }
+  place(lCrowd, win(t, 92.8, 93.2, 93.8, 94.2)); place(lExact, 0);
+  place(lBag, win(t, 88.6, 89.2, 92.2, 92.8)); place(lGeo, win(t, 94.3, 94.8, 96.2, 96.8));
+
+  // chapter label follows the new chapter list
+  const c = chOf(t), lt = t - CH[c][1];
+  chLabel.textContent = CH[c][0]; chLabel.style.opacity = c === 0 ? 0 : seg(lt, 0, .5) * (1 - seg(t, 123.4, 124));
+  place(brandL, c === 0 ? 0 : .9 * (1 - seg(t, 123.4, 124)));
+
+  // weight cap
+  const cOn = win(t, 51.4, 52.2, 64.3, 65);
+  gCap.style.display = cOn > 0 ? '' : 'none';
+  if (cOn > 0) {
+    gCap.setAttribute('opacity', cOn);
+    const [len, ang] = capAt2(t), a = -ang * Math.PI / 180;
+    const tip = [O[0] + Math.cos(a) * len, O[1] + Math.sin(a) * len], inLen = Math.min(len, RC), mid = [O[0] + Math.cos(a) * inLen, O[1] + Math.sin(a) * inLen];
+    set(vIn, { x2: mid[0], y2: mid[1], opacity: len > 1 ? 1 : 0 });
+    set(vOut, { x1: mid[0], y1: mid[1], x2: tip[0], y2: tip[1], opacity: len > RC + 1 ? 1 : 0 });
+    set(vHead, { transform: `translate(${tip[0]} ${tip[1]}) rotate(${-ang})`, class: len > RC + 1 ? 's-back' : 's-acc', opacity: len > 1 ? 1 : 0 });
+    set(capRing, { 'stroke-width': len > RC + 1 ? 4 : 2.5 });
+  }
+  place(lCapEq, cOn * seg(t, 52.2, 52.8)); place(lCapL, cOn * seg(t, 56.8, 57.4));
+  place(rCap1, cOn * seg(t, 51.8, 52.6), 0, (1 - seg(t, 51.8, 52.6)) * 16); place(rCap2, cOn * seg(t, 55.2, 55.9)); place(rCap3, cOn * seg(t, 60.4, 61));
+
+  // training recipe
+  const rOn = win(t, 65.3, 66, 76.3, 77);
+  gRec.style.display = rOn > 0 ? '' : 'none';
+  if (rOn > 0) { gRec.setAttribute('opacity', rOn); set(pLr, { 'stroke-dashoffset': 1 - seg(t, 66, 68.6, E.io) }); set(pMo, { 'stroke-dashoffset': 1 - seg(t, 70, 72.4, E.io) }); }
+  place(recLbl[0], rOn * seg(t, 65.6, 66.3)); place(recLbl[1], rOn * seg(t, 69.8, 70.4));
+  recLbl.slice(2).forEach((d) => place(d, rOn * seg(t, 65.8, 66.4)));
+  recLbl[2].style.transform += ' translateX(50%)'; recLbl[3].style.transform += ' translateX(50%)';
+  place(recEq, rOn * seg(t, 72.8, 73.5)); place(recNote, rOn * seg(t, 74, 74.6));
+
+  // MNIST bars
+  const mOn = win(t, 99.2, 99.8, 110.3, 111);
+  gBars.style.display = (mOn > 0 || (t >= 111 && t < 122)) ? '' : 'none';
+  place(mnT, mOn); place(mnG, mOn * seg(t, 104.6, 105.2)); mnG.style.transform += ' translateX(-50%)'; place(mnF, mOn * seg(t, 100, 100.6));
+  const mStart = [100, 102, 103, 106, 106.6, 107.4, 108];
+  mn.forEach((b, i) => { const k = seg(t, mStart[i], mStart[i] + .9) * mOn; showBar(b, k); b.r.setAttribute('opacity', (b.r.getAttribute('class') === 's-acc' ? 1 : .32) * (mOn > 0 ? 1 : 0)); });
+
+  // benchmark panels
+  const bOn = win(t, 111.2, 111.8, 121.4, 122);
+  PANELS.forEach((pn, j) => {
+    place(pn.t, bOn * seg(t, PSTART[j], PSTART[j] + .5)); pn.t.style.transform += ' translateX(50%)';
+    pn.b.forEach((b, i) => { const k = seg(t, PSTART[j] + .2 + i * .15, PSTART[j] + 1 + i * .15) * bOn; showBar(b, k); });
+  });
+  place(bnF, bOn * seg(t, 112, 112.6));
+  place(recHead, win(t, 122, 122.6, 123.4, 124), 0, (1 - seg(t, 122, 122.6)) * 14);
+
+  // end card on the new clock
+  place(endT, seg(t, 124.2, 125), 0, (1 - seg(t, 124.2, 125)) * 20); place(endM, seg(t, 124.6, 125.4));
+};
+
+// ---------- player ----------
+const $ = (id) => document.getElementById(id);
+const frame = $('frame'), cap = $('cap'), cap2 = $('cap2');
+const timeEl = $('time'), chn = $('chn'), playBtn = $('play'), pi = $('pi');
+const nowT = $('nowT'), chapEl = $('chap'), tx = $('tx');
+const prog = $('prog'), tip = $('tip'), knob = $('knob');
+const esc = (s) => s.replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+chapEl.innerHTML = CH.map(([n, s]) => '<li><button type="button" data-t="' + s + '"><span class="tc">' + fmt(s) + '</span><span class="cn">' + esc(n) + '</span><i></i></button></li>').join('');
+tx.innerHTML = CH.map(([n, s], i) => { const end = CH[i + 1] ? CH[i + 1][1] : T; const lines = CAPS.filter(([c]) => c >= s && c < end).map(([, l]) => esc(l)).join(' '); return '<li><button type="button" data-t="' + s + '">' + fmt(s) + '</button><div><b>' + esc(n) + '.</b> ' + lines + '<small>Source: ' + SRC[i] + '</small></div></li>'; }).join('');
+prog.insertAdjacentHTML('afterbegin', CH.map(([, s], i) => '<span class="sg" style="flex-grow:' + ((CH[i + 1] ? CH[i + 1][1] : T) - s) + '"><i></i></span>').join(''));
+const sgs = [...prog.querySelectorAll('.sg i')];
+const chapBtns = [...chapEl.querySelectorAll('button')];
+
+let t = 0, playing = false, speed = 1, lastNow = 0, lastCap = -1, lastCh = -1, ccOn = true, lastSpoken = -1;
+const lpBox = $('lp');
+const capAt = (x) => { let ci = 0; CAPS.forEach(([s], i) => { if (x >= s) ci = i; }); return ci; };
+const chEnd = (c) => CH[c + 1] ? CH[c + 1][1] : T;
+
+// narration preview: the browser's own voice reads each caption at its time
+const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
+let voiceOn = true, muted = false, vol = 1;
+const hush = () => { if (synth) { try { synth.cancel(); } catch (e) { /* ignore */ } } };
+const speak = (i) => {
+  if (!synth || !voiceOn || muted || vol === 0) return;
+  try {
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(CAPS[i][1]);
+    u.rate = Math.min(2, speed * 1.05); u.volume = vol;
+    const vs = synth.getVoices();
+    const v = vs.find((x) => /^en/i.test(x.lang) && /Google|Natural|Samantha|Daniel|Aria|Jenny/i.test(x.name)) || vs.find((x) => /^en/i.test(x.lang));
+    if (v) u.voice = v;
+    synth.speak(u);
+  } catch (e) { /* speech not available */ }
+};
+
+const draw = () => {
+  render(t === 0 && !playing ? 2.4 : t);
+  const c = chOf(t);
+  if (c !== lastCh) { lastCh = c; nowT.textContent = CH[c][0]; chn.textContent = CH[c][0]; chapBtns.forEach((b, i) => b.classList.toggle('on', i === c)); }
+  chapBtns.forEach((b, i) => { b.lastChild.style.width = (i === c ? clamp((t - CH[i][1]) / (chEnd(i) - CH[i][1])) * 100 : 0) + '%'; });
+  const ci = capAt(t);
+  if (ci !== lastCap) { lastCap = ci; cap.textContent = CAPS[ci][1]; cap2.textContent = ccOn ? CAPS[ci][1] : ''; }
+  cap.style.opacity = seg(t - CAPS[ci][0], 0, .3);
+  cap.classList.toggle('off', !ccOn);
+  sgs.forEach((g, i) => { g.style.width = clamp((t - CH[i][1]) / (chEnd(i) - CH[i][1])) * 100 + '%'; });
+  knob.style.left = t / T * 100 + '%';
+  prog.setAttribute('aria-valuenow', String(Math.round(t))); prog.setAttribute('aria-valuetext', fmt(t) + ', ' + CH[c][0]);
+  timeEl.textContent = fmt(t) + ' / ' + fmt(T);
+};
+
+let idle = 0;
+const menu = $('menu'), setb = $('setb');
+const showCtl = () => {
+  screen.classList.add('show'); screen.classList.remove('idle'); clearTimeout(idle);
+  if (playing) idle = setTimeout(() => { if (playing && menu.hidden) { screen.classList.remove('show'); screen.classList.add('idle'); } }, 2600);
+};
+const setPlay = (v) => {
+  playing = v; screen.classList.toggle('playing', v);
+  playBtn.setAttribute('aria-label', v ? 'Pause (k)' : 'Play (k)');
+  pi.innerHTML = v ? '<path d="M6.5 4.5h3v13h-3zM12.5 4.5h3v13h-3z" fill="currentColor"/>' : '<path d="M7 4.5v13l10.5-6.5z" fill="currentColor"/>';
+  if (v) {
+    if (t >= T - .01) t = 0;
+    const ci = capAt(t); lastSpoken = ci; if (t - CAPS[ci][0] < .6) speak(ci);
+    lastNow = performance.now(); requestAnimationFrame(loop);
+  } else hush();
+  showCtl();
+};
+const EMBED = document.documentElement.classList.contains('embed');
+const loop = (now) => {
+  if (!playing) return;
+  const dt = Math.min(.1, (now - lastNow) / 1000); lastNow = now;
+  const c = chOf(t);
+  t += dt * speed;
+  if (lpBox.checked && t >= chEnd(c)) { t = CH[c][1]; hush(); }
+  if (t >= T) { if (EMBED) { t = 0; lastSpoken = -1; } else { t = T; draw(); setPlay(false); return; } }
+  const ci = capAt(t);
+  if (ci !== lastSpoken) { lastSpoken = ci; if (t - CAPS[ci][0] < .6) speak(ci); }
+  draw(); requestAnimationFrame(loop);
+};
+const seek = (v) => {
+  t = clamp(v, 0, T); hush();
+  const ci = capAt(t); lastSpoken = ci; if (playing && t - CAPS[ci][0] < .6) speak(ci);
+  draw();
+};
+const nextCh = () => seek(CH[Math.min(CH.length - 1, chOf(t) + 1)][1]);
+const prevCh = () => { const c = chOf(t); seek(t - CH[c][1] > 1.5 ? CH[c][1] : CH[Math.max(0, c - 1)][1]); };
+
+// clicks on the picture play and pause; double click goes full screen
+frame.addEventListener('click', () => { if (cur === 'dropout') setPlay(!playing); });
+frame.addEventListener('dblclick', () => { if (cur === 'dropout') toggleFs(); });
+screen.addEventListener('pointermove', showCtl);
+screen.addEventListener('pointerleave', () => { if (playing && menu.hidden) { clearTimeout(idle); screen.classList.remove('show'); } });
+playBtn.addEventListener('click', () => setPlay(!playing));
+$('next').addEventListener('click', nextCh);
+
+// progress bar with chapter segments
+const fracAt = (x) => { const r = prog.getBoundingClientRect(); return clamp((x - r.left) / r.width); };
+let dragging = false;
+prog.addEventListener('pointerdown', (e) => { dragging = true; prog.setPointerCapture(e.pointerId); seek(fracAt(e.clientX) * T); });
+prog.addEventListener('pointermove', (e) => {
+  const f = fracAt(e.clientX), at = f * T;
+  tip.textContent = fmt(at) + ' · ' + CH[chOf(at)][0];
+  const r = prog.getBoundingClientRect(), w = tip.offsetWidth;
+  tip.style.left = clamp(f * r.width - w / 2, 0, r.width - w) + 'px';
+  if (dragging) seek(at);
+});
+prog.addEventListener('pointerup', () => { dragging = false; });
+prog.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); seek(t + (e.key === 'ArrowRight' ? 5 : -5)); }
+  if (e.key === 'Home') { e.preventDefault(); seek(0); } if (e.key === 'End') { e.preventDefault(); seek(T); }
+});
+
+// voice, captions, settings, theatre, full screen
+const muteB = $('mute'), volIn = $('vol'), mi = $('mi');
+const volIcon = () => { const off = muted || vol === 0; mi.innerHTML = off ? '<path d="M3.5 8.5h3l4-3.5v12l-4-3.5h-3z" fill="currentColor"/><path d="M14.5 8.5l5 5M19.5 8.5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' : '<path d="M3.5 8.5h3l4-3.5v12l-4-3.5h-3z" fill="currentColor"/><path d="M14 8.2a4 4 0 0 1 0 5.6M16.6 5.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'; muteB.setAttribute('aria-label', off ? 'Unmute voice (m)' : 'Mute voice (m)'); };
+const toggleMute = () => { muted = !muted; if (muted) hush(); volIcon(); };
+muteB.addEventListener('click', toggleMute);
+volIn.addEventListener('input', () => { vol = Number(volIn.value); muted = vol === 0; if (muted) hush(); volIcon(); });
+if (!synth) { $('volw').style.display = 'none'; $('voicerow').style.display = 'none'; }
+const ccb = $('ccb');
+const toggleCc = () => { ccOn = !ccOn; ccb.setAttribute('aria-pressed', String(ccOn)); lastCap = -1; draw(); };
+ccb.addEventListener('click', toggleCc);
+const closeMenu = () => { menu.hidden = true; setb.setAttribute('aria-expanded', 'false'); };
+setb.addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; setb.setAttribute('aria-expanded', String(!menu.hidden)); showCtl(); });
+document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('.set')) closeMenu(); });
+document.querySelectorAll('.speed button').forEach((b) => b.addEventListener('click', () => { speed = Number(b.dataset.s); document.querySelectorAll('.speed button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); $('spv').textContent = b.textContent; }));
+$('voice').addEventListener('change', (e) => { voiceOn = e.target.checked; if (!voiceOn) hush(); });
+const shell = document.querySelector('.shell'), theatre = $('theatre'), col = document.querySelector('.col'), thb = $('thb');
+const toggleTh = () => {
+  const on = !shell.classList.contains('th');
+  shell.classList.toggle('th', on);
+  if (on) theatre.appendChild(screen); else col.insertBefore(screen, col.firstChild);
+  thb.setAttribute('aria-pressed', String(on)); thb.setAttribute('aria-label', on ? 'Default view (t)' : 'Theatre mode (t)');
+};
+thb.addEventListener('click', toggleTh);
+const fsb = $('fsb'), fi = $('fi');
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const toggleFs = () => {
+  try {
+    if (fsEl()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    const req = screen.requestFullscreen || screen.webkitRequestFullscreen;
+    const r = req && req.call(screen); if (r && r.catch) r.catch(() => { fsb.disabled = true; });
+  } catch (e) { fsb.disabled = true; }
+};
+const fsIcon = () => { const on = !!fsEl(); fi.innerHTML = on ? '<path d="M8 3.5v4.5H3.5M14 3.5v4.5h4.5M18.5 14H14v4.5M3.5 14H8v4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' : '<path d="M3.5 8V3.5H8M14 3.5h4.5V8M18.5 14v4.5H14M8 18.5H3.5V14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'; fsb.setAttribute('aria-label', on ? 'Exit full screen (f)' : 'Full screen (f)'); };
+fsb.addEventListener('click', toggleFs);
+document.addEventListener('fullscreenchange', fsIcon); document.addEventListener('webkitfullscreenchange', fsIcon);
+
+chapEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { seek(Number(b.dataset.t)); setPlay(true); } });
+tx.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { seek(Number(b.dataset.t)); screen.scrollIntoView({ behavior: 'smooth', block: 'center' }); setPlay(true); } });
+const pIn = $('p'), pOut = $('pv');
+pIn.addEventListener('input', () => { p = Number(pIn.value); pOut.value = p.toFixed(1); build(); draw(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !menu.hidden) { closeMenu(); setb.focus(); return; }
+  if (e.target.closest('input,textarea,select,[role=tab]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (cur !== 'dropout') return;
+  const k = e.key.toLowerCase();
+  if ((e.code === 'Space' && !e.target.closest('button,a,[role=slider]')) || k === 'k') { e.preventDefault(); setPlay(!playing); }
+  else if (k === 'j') seek(t - 10); else if (k === 'l') seek(t + 10);
+  else if (e.key === 'ArrowLeft' && !e.target.closest('[role=slider]')) seek(t - 5);
+  else if (e.key === 'ArrowRight' && !e.target.closest('[role=slider]')) seek(t + 5);
+  else if (k === 'n') nextCh(); else if (k === 'p') prevCh();
+  else if (k === 'f') toggleFs(); else if (k === 't') toggleTh();
+  else if (k === 'c') toggleCc(); else if (k === 'm') toggleMute();
+  else if (/^[0-9]$/.test(e.key)) seek(Number(e.key) / 10 * T);
+  else return;
+  showCtl();
+});
+document.getElementById('copy').addEventListener('click', (e) => {
+  const b = e.currentTarget, url = location.href.split('#')[0] + '#dropout-t' + Math.floor(t);
+  navigator.clipboard.writeText(url).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Copy failed'; }).finally(() => setTimeout(() => { b.textContent = 'Copy link to this moment'; }, 1600));
+});
+volIcon(); fsIcon();
+const PAPERS = [
+  { id: 'dropout', title: 'Improving neural networks by preventing co-adaptation of feature detectors', by: 'Hinton, Srivastava, Krizhevsky, Sutskever, Salakhutdinov', short: 'Hinton et al.', year: 2012, arxiv: '1207.0580', ready: true },
+  { id: 'attention', title: 'Attention Is All You Need', by: 'Vaswani et al.', short: 'Vaswani et al.', year: 2017, arxiv: '1706.03762' },
+  { id: 'flashattention', title: 'FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness', by: 'Dao et al.', short: 'Dao et al.', year: 2022, arxiv: '2205.14135' },
+  { id: 'lora', title: 'LoRA: Low-Rank Adaptation of Large Language Models', by: 'Hu et al.', short: 'Hu et al.', year: 2021, arxiv: '2106.09685' },
+  { id: 'chain-of-thought', title: 'Chain-of-Thought Prompting Elicits Reasoning in Large Language Models', by: 'Wei et al.', short: 'Wei et al.', year: 2022, arxiv: '2201.11903' },
+  { id: 'resnet', title: 'Deep Residual Learning for Image Recognition', by: 'He, Zhang, Ren, Sun', short: 'He et al.', year: 2015, arxiv: '1512.03385' },
+  { id: 'batchnorm', title: 'Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift', by: 'Ioffe, Szegedy', short: 'Ioffe, Szegedy', year: 2015, arxiv: '1502.03167' },
+  { id: 'adam', title: 'Adam: A Method for Stochastic Optimization', by: 'Kingma, Ba', short: 'Kingma, Ba', year: 2014, arxiv: '1412.6980' },
+  { id: 'gan', title: 'Generative Adversarial Networks', by: 'Goodfellow et al.', short: 'Goodfellow et al.', year: 2014, arxiv: '1406.2661' }
+];
+const plist = document.getElementById('plist'), q = document.getElementById('q');
+let cur = 'dropout';
+const drawList = () => {
+  const f = q.value.trim().toLowerCase();
+  const items = PAPERS.filter((x) => !f || (x.title + ' ' + x.by + ' ' + x.year).toLowerCase().includes(f));
+  plist.innerHTML = items.length ? items.map((x) => '<li><a class="pi' + (x.id === cur ? ' on' : '') + '" href="#' + x.id + '"' + (x.id === cur ? ' aria-current="page"' : '') + '><span class="pt">' + esc(x.title) + '</span><span class="pm">' + esc(x.short) + ' · ' + x.year + (x.ready ? '' : ' · Soon') + '</span></a></li>').join('') : '<li class="empty">No papers match.</li>';
+};
+q.addEventListener('input', drawList);
+const poster = document.getElementById('poster'), soon = document.getElementById('soon'), deskc = document.getElementById('deskc');
+const show = (id) => {
+  const x = PAPERS.find((y) => y.id === id) || PAPERS[0];
+  cur = x.id; drawList(); setPlay(false);
+  document.getElementById('ptitle').textContent = x.title;
+  document.getElementById('pby').textContent = x.by + ' · ' + x.year + ' · arXiv:' + x.arxiv;
+  document.getElementById('plink').href = 'https://arxiv.org/abs/' + x.arxiv;
+  document.getElementById('copy').style.display = x.ready ? '' : 'none';
+  document.getElementById('dz').hidden = !x.ready; document.getElementById('soonfoot').hidden = x.ready;
+  poster.hidden = x.ready; soon.hidden = x.ready; deskc.style.display = x.ready ? 'contents' : 'none';
+  document.getElementById('cap2').hidden = !x.ready;
+  frame.style.cursor = x.ready ? 'pointer' : 'default';
+  $('ctl').style.display = x.ready ? '' : 'none'; document.querySelector('.scrim').style.display = x.ready ? '' : 'none'; cap.style.display = x.ready ? '' : 'none';
+  document.getElementById('postT').textContent = x.title;
+  document.getElementById('postM').textContent = x.by + ' · ' + x.year;
+  document.title = (x.ready ? 'Dropout' : x.title) + ' · AI Library';
+};
+const route = () => {
+  const m = /^#([a-z0-9-]+?)(?:-t(\d+))?$/.exec(location.hash);
+  show(m ? m[1] : 'dropout');
+  if (m && m[2] && cur === 'dropout') seek(Number(m[2]));
+};
+addEventListener('hashchange', route);
+route();
+
+const tabBtns = [...document.querySelectorAll('[role=tab]')];
+const pick = (b) => { tabBtns.forEach((x) => { const on = x === b; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute('aria-controls')).hidden = !on; }); };
+tabBtns.forEach((b, i) => {
+  b.addEventListener('click', () => pick(b));
+  b.addEventListener('keydown', (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); e.stopPropagation(); const n = tabBtns[(i + (e.key === 'ArrowRight' ? 1 : tabBtns.length - 1)) % tabBtns.length]; pick(n); n.focus(); });
+});
+window.__seek = seek;
+draw();
+
+document.querySelectorAll('.eq').forEach((d) => { const s = d.getAttribute('data-tex'); try { if (window.katex) window.katex.render(s, d, { throwOnError: false, displayMode: true }); else d.textContent = s; } catch (err) { d.textContent = s; } });
+document.querySelectorAll('table.stack').forEach((tb) => { const hs = [...tb.querySelectorAll('thead th')].map((h) => h.textContent); tb.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => td.setAttribute('data-l', hs[i] || ''))); });
+if (EMBED) { muted = true; volIcon(); setPlay(true); }
+
+}
+</script>
+</body>
+</html>
