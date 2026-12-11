@@ -19,6 +19,7 @@
     "test:lighthouse": "node -e \"console.log('Lighthouse checks begin in M9')\""
   },
   "devDependencies": {
+    "sharp": "0.35.6",
     "zod": "4.6.7"
   }
 }

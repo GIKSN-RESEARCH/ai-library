@@ -15,7 +15,7 @@ export type FilmInput = {
 };
 
 const films = new Map<string, () => Promise<ComponentType<FilmInput>>>([
-  ['dropout', () => import('./TemporaryFilm').then(({ TemporaryFilm }) => TemporaryFilm)],
+  ['dropout', () => import('./papers/dropout/Film').then(({ DropoutFilm }) => DropoutFilm)],
 ]);
 
 export function hasFilm(slug: string) {
