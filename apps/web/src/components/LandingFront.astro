@@ -1,0 +1,318 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import dropoutPoster from '../../../../assets/stills/idea.webp';
+import { authorByline, paperHref } from '../lib/paper-links';
+import KickerRow from './KickerRow.astro';
+import SmallCaps from './SmallCaps.astro';
+
+interface Props {
+  papers: CollectionEntry<'papers'>[];
+  topics: CollectionEntry<'topics'>['data'][];
+  featured?: CollectionEntry<'papers'>;
+  firstFilm?: CollectionEntry<'papers'>;
+}
+
+const { papers, topics, featured, firstFilm } = Astro.props;
+const upcoming = papers.filter(({ data }) => data.status === 'in-the-works');
+const topicNames = new Map(topics.map(({ code, name }) => [code, name]));
+const counts = new Map<string, number>();
+for (const { data } of papers) counts.set(data.topic, (counts.get(data.topic) ?? 0) + 1);
+
+const countWords = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+const topicCount = countWords[topics.length] ?? topics.length;
+const topicLabel = topics.length === 1 ? 'topic' : 'topics';
+---
+
+<section class:list={['front-page', { 'with-feature': featured }]} aria-label="Front page">
+  <aside class="front-intro" aria-label="About the films">
+    <SmallCaps as="div">What this is</SmallCaps>
+    <p class="blurb">Each film takes one research paper and walks through it in a few minutes: the problem it solves, how the method works, the equations that matter and the results it reports. Under every film sit the equations, every result with its source, a transcript and key terms.</p>
+    {firstFilm && <a class="cap ul" href={paperHref(firstFilm.id)}>Watch the first film →</a>}
+    <dl class="stats">
+      <div><dt class="cap">Films</dt><dd class="num">{papers.length - upcoming.length}</dd></div>
+      <div><dt class="cap">In the works</dt><dd class="num">{upcoming.length}</dd></div>
+      <div><dt class="cap">Topics</dt><dd class="num">{topics.length}</dd></div>
+    </dl>
+  </aside>
+
+  {featured && (
+    <article class="featured">
+      <KickerRow code={featured.data.code} topic={topicNames.get(featured.data.topic) ?? featured.data.topic} length={featured.data.length} featured />
+      <a class="feature-screen" href={paperHref(featured.id)} aria-label={`Watch ${featured.data.shortTitle} with sound and chapters`}>
+        {featured.id === 'dropout' ? (
+          <img src={dropoutPoster.src} width={dropoutPoster.width} height={dropoutPoster.height} alt="Still from the Dropout film" fetchpriority="high" />
+        ) : (
+          <span>{featured.data.shortTitle}</span>
+        )}
+      </a>
+      <h2><a href={paperHref(featured.id)}>{featured.data.headline ?? featured.data.title}</a></h2>
+      <p class="dek">{featured.data.dek ?? featured.data.summary}</p>
+      <div class="featured-byline cap">
+        <span>{authorByline(featured.data.authors)}</span>
+        <span aria-hidden="true">·</span>
+        <span class="num">{featured.data.year}</span>
+        {featured.data.arxiv && <><span aria-hidden="true">·</span><span>arXiv {featured.data.arxiv.id}</span></>}
+        <span aria-hidden="true">·</span>
+        <a class="ul" href={paperHref(featured.id)}>Watch with sound →</a>
+      </div>
+    </article>
+  )}
+
+  <aside class="front-sidebar" aria-label="Upcoming papers and topics">
+    {upcoming.length > 0 && (
+      <>
+        <div class="rail-heading">
+          <SmallCaps>Up next</SmallCaps>
+          <a class="cap ul" href="#list">See all →</a>
+        </div>
+        <ul class="next-papers" role="list">
+          {upcoming.slice(0, 3).map(({ id, data }) => (
+            <li>
+              <a href={paperHref(id)}>
+                <span class="next-title">{data.title.split(':', 1)[0]}</span>
+                <span class="next-meta num">{topicNames.get(data.topic)} · {data.year} · In the works</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
+    <div class="rail-heading">
+      <SmallCaps>Topics</SmallCaps>
+      <SmallCaps class="num">{String(topics.length).padStart(2, '0')}</SmallCaps>
+    </div>
+    <h2 class="topic-heading">{topicCount} {topicLabel}. One format.</h2>
+    <p class="hint">Every paper gets the same treatment, so films are easy to compare.</p>
+    <ul class="topic-index" role="list">
+      {topics.map(({ code, name }) => (
+        <li>
+          <a href="#list" data-paper-topic={code}>
+            <span class="topic-code" aria-hidden="true">{code}</span>
+            <span>{name}</span>
+            <span class="topic-count num">{String(counts.get(code) ?? 0).padStart(2, '0')}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </aside>
+</section>
+
+<style>
+  .front-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .front-page.with-feature {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1.15fr);
+  }
+
+  .front-intro,
+  .featured,
+  .front-sidebar {
+    padding-block: 40px;
+  }
+
+  .front-intro {
+    padding-right: 36px;
+  }
+
+  .front-sidebar {
+    padding-left: 36px;
+  }
+
+  .featured {
+    padding-inline: 36px;
+    border-inline: 1px solid var(--line);
+  }
+
+  .blurb {
+    margin: 14px 0 18px;
+    font-size: 19px;
+    line-height: 1.5;
+    letter-spacing: -.005em;
+  }
+
+  .stats {
+    margin: 28px 0 0;
+    border-top: 1px dashed var(--dash);
+  }
+
+  .stats div {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--dash);
+  }
+
+  .stats dd {
+    margin: 0;
+  }
+
+  .feature-screen {
+    display: grid;
+    aspect-ratio: 16 / 9;
+    margin: 18px 0 22px;
+    overflow: hidden;
+    place-items: center;
+    border-radius: var(--r-screen);
+    background: var(--scr);
+  }
+
+  .feature-screen img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: grayscale(1);
+  }
+
+  .feature-screen span {
+    font-size: clamp(26px, 4vw, 60px);
+    font-weight: 700;
+  }
+
+  .featured h2 {
+    margin: 0;
+    font-size: clamp(30px, 3vw, 44px);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -.03em;
+  }
+
+  .featured h2 a:hover,
+  .featured-byline a,
+  .next-papers a:hover .next-title {
+    color: var(--accent);
+  }
+
+  .dek {
+    margin: 14px 0 18px;
+    color: var(--body);
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
+  .featured-byline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .rail-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .next-papers {
+    margin: 12px 0 30px;
+    padding: 0;
+    border-top: 1px dashed var(--dash);
+    list-style: none;
+  }
+
+  .next-papers a {
+    display: block;
+    padding: 12px 0;
+    border-bottom: 1px dashed var(--dash);
+  }
+
+  .next-title {
+    display: block;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .next-meta {
+    display: block;
+    margin-top: 3px;
+    color: var(--mute);
+    font-size: 13px;
+  }
+
+  .topic-heading {
+    margin: 12px 0 4px;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -.015em;
+  }
+
+  .hint {
+    margin: 0 0 14px;
+    color: var(--mute);
+    font-size: 15px;
+  }
+
+  .topic-index {
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+  }
+
+  .topic-index a {
+    display: grid;
+    grid-template-columns: 44px 1fr auto;
+    align-items: baseline;
+    padding: 11px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .topic-index a:hover {
+    background: var(--tint);
+  }
+
+  .topic-code {
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .12em;
+  }
+
+  .topic-count {
+    color: var(--mute);
+    font-size: 13px;
+  }
+
+  @media (max-width: 1100px) {
+    .front-page.with-feature {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .featured {
+      grid-column: 1 / -1;
+      order: -1;
+      padding: 36px 0;
+      border-inline: 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .front-intro {
+      padding-right: 28px;
+      border-right: 1px solid var(--line);
+    }
+
+    .front-sidebar {
+      padding-left: 28px;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .front-page,
+    .front-page.with-feature {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .front-intro {
+      padding-right: 0;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .front-sidebar {
+      padding-left: 0;
+    }
+  }
+</style>

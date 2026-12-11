@@ -5,11 +5,12 @@ import SmallCaps from './SmallCaps.astro';
 
 interface Props {
   topics: CollectionEntry<'topics'>['data'][];
-  latestFilmSlug?: string;
+  latestFilmSlug?: string | null;
+  listAnchor?: string;
 }
 
 const { name, urls, featuredSlug } = siteConfig;
-const { topics, latestFilmSlug = featuredSlug } = Astro.props;
+const { topics, latestFilmSlug = featuredSlug, listAnchor } = Astro.props;
 const orderedTopics = [...topics].sort((a, b) => a.position - b.position);
 const copyrightYear = new Date().getUTCFullYear();
 ---
@@ -23,14 +24,16 @@ const copyrightYear = new Date().getUTCFullYear();
     <nav aria-label="Topics">
       <SmallCaps as="div">Topics</SmallCaps>
       <ul role="list">
-        {orderedTopics.map(({ code, name }) => <li><a href={`${urls.papers}?topic=${code}`}>{name}</a></li>)}
+        {orderedTopics.map(({ code, name }) => (
+          <li><a href={listAnchor ?? `${urls.papers}?topic=${code}`} data-paper-topic={listAnchor ? code : undefined}>{name}</a></li>
+        ))}
       </ul>
     </nav>
     <nav aria-label="Index">
       <SmallCaps as="div">Index</SmallCaps>
       <ul role="list">
-        <li><a href={urls.papers}>All papers</a></li>
-        <li><a href={`${urls.papers}${latestFilmSlug}/`}>Latest film</a></li>
+        <li><a href={listAnchor ?? urls.papers}>All papers</a></li>
+        {latestFilmSlug && <li><a href={`${urls.papers}${latestFilmSlug}/`}>Latest film</a></li>}
         <li><a href={urls.requests}>Request a paper</a></li>
         <li><a href={urls.rss}>RSS</a></li>
       </ul>

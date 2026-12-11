@@ -2,50 +2,228 @@
 import { getCollection, getEntries, getEntry } from 'astro:content';
 import { siteConfig } from '../../site.config';
 import Footer from '../components/Footer.astro';
+import LandingFront from '../components/LandingFront.astro';
+import PaperFilters from '../components/PaperFilters.astro';
+import PaperList from '../components/PaperList.astro';
 import UtilityRow from '../components/UtilityRow.astro';
 import Base from '../layouts/Base.astro';
+import { paperHref } from '../lib/paper-links';
 
-const [order, topics] = await Promise.all([getEntry('order', 'index'), getCollection('topics')]);
+const [order, topicEntries] = await Promise.all([getEntry('order', 'index'), getCollection('topics')]);
 if (!order) throw new Error('The paper order could not be loaded');
 
 const papers = await getEntries(order.data.slugs.map((id) => ({ collection: 'papers', id })));
-const latestFilm = papers.filter(({ data }) => data.status === 'published')
-  .sort((a, b) => (b.data.published ?? '').localeCompare(a.data.published ?? ''))[0];
+const topics = topicEntries.map(({ data }) => data).sort((a, b) => a.position - b.position);
+const films = papers.filter(({ data }) => data.status === 'published')
+  .sort((a, b) => (b.data.published ?? '').localeCompare(a.data.published ?? ''));
+const latestFilm = films[0];
+const featured = films.find(({ id }) => id === siteConfig.featuredSlug) ?? latestFilm;
+const { name, urls } = siteConfig;
 ---
 
-<Base>
+<Base title={`${name} · AI research, explained as short animated films`}>
   <UtilityRow />
   <main>
-    <h1>{siteConfig.name}</h1>
-    <ul role="list" aria-label="Papers">
-      {papers.map(({ data }) => <li>{data.title}</li>)}
-    </ul>
+    <header class="site-wrap">
+      <div class="masthead">
+        <h1>{name}</h1>
+        <p>AI research, explained as short animated films. Starting with the papers: the problem, the method, the maths and the results.</p>
+      </div>
+    </header>
+    <PaperFilters topics={topics}>
+      <div class="browse-links cap">
+        <span>Or browse:</span>
+        <a class="ul" href="#list">All papers →</a>
+        {latestFilm && <a class="ul" href={paperHref(latestFilm.id)}>Latest film →</a>}
+        <a class="ul" href={urls.mostRequested}>Most requested →</a>
+      </div>
+    </PaperFilters>
+    <div class="site-wrap">
+      <LandingFront papers={papers} topics={topics} featured={featured} firstFilm={films.at(-1)} />
+      <PaperList papers={papers} topics={topics}>
+        <section class="side-section" slot="sidebar">
+          <h3 class="cap">Under every film</h3>
+          <dl>
+            <div><dt>Equations</dt><dd>Typeset, with sources</dd></div>
+            <div><dt>Results</dt><dd>Every reported number</dd></div>
+            <div><dt>Transcript</dt><dd>Click to jump</dd></div>
+            <div><dt>Key terms</dt><dd>Plain definitions</dd></div>
+            <div><dt>Notes</dt><dd>Where the paper disagrees with itself</dd></div>
+          </dl>
+        </section>
+        <section class="side-section" slot="sidebar">
+          <h3 class="cap">Requesting a paper</h3>
+          <p>Post the paper's link in our GitHub discussions. The most requested papers are made first.</p>
+          <a class="cap ul" href={urls.requests}>Open discussions →</a>
+        </section>
+      </PaperList>
+      <section class="closing" aria-labelledby="next-paper-heading">
+        <h2 id="next-paper-heading">Pick the next paper</h2>
+        <div class="closing-grid">
+          <div>
+            <div class="cap">Requests</div>
+            <h3>Ask on GitHub</h3>
+            <p>Share any paper you want explained. Vote on other requests to move them up the list.</p>
+            <div class="closing-links">
+              <a class="cap ul" href={urls.requests}>Request a paper →</a>
+            </div>
+          </div>
+          <div>
+            <div class="cap">New films</div>
+            <h3>Follow along</h3>
+            <p>Get each new film as it is published, by RSS or from GIKSN Research.</p>
+            <div class="closing-links">
+              <a class="cap ul" href={urls.rss}>RSS feed →</a>
+              <a class="cap ul" href={urls.giksn}>GIKSN Research ↗</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
-  <Footer topics={topics.map(({ data }) => data)} latestFilmSlug={latestFilm?.id} />
+  <Footer topics={topics} latestFilmSlug={latestFilm?.id ?? null} listAnchor="#list" />
 </Base>
 
 <style>
-  main {
-    max-width: 48rem;
-    margin-inline: auto;
-    padding: 3rem var(--gutter);
+  .masthead {
+    padding: 40px 0 30px;
+    text-align: center;
   }
 
-  h1 {
-    margin: 0 0 1.5rem;
-    font-size: clamp(2.25rem, 5vw, 3rem);
-    line-height: 1;
-  }
-
-  ul {
+  .masthead h1 {
     margin: 0;
-    padding: 0;
-    list-style: none;
-    border-bottom: 1px solid var(--line);
+    font-size: clamp(46px, 9.6vw, 148px);
+    font-weight: 800;
+    line-height: .9;
+    letter-spacing: -.045em;
+    text-transform: uppercase;
   }
 
-  li {
-    padding: 0.75rem 0;
-    border-top: 1px solid var(--line);
+  .masthead p {
+    max-width: 60ch;
+    margin: 18px auto 0;
+    color: var(--mute);
+    font-size: clamp(16px, 1.5vw, 20px);
+  }
+
+  .browse-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    margin-top: 12px;
+  }
+
+  .browse-links a {
+    color: var(--ink);
+  }
+
+  .side-section {
+    margin-bottom: 28px;
+    padding-bottom: 28px;
+    border-bottom: 1px dashed var(--dash);
+  }
+
+  .side-section h3 {
+    margin: 0 0 12px;
+  }
+
+  .side-section p {
+    margin: 0 0 12px;
+    color: var(--body);
+    font-size: 15px;
+  }
+
+  .side-section dl {
+    margin: 0;
+  }
+
+  .side-section dl div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+
+  .side-section dt {
+    font-weight: 500;
+  }
+
+  .side-section dd {
+    margin: 0;
+    color: var(--mute);
+    text-align: right;
+  }
+
+  .closing {
+    padding: 72px 0 80px;
+    border-bottom: 1px solid var(--line);
+    text-align: center;
+  }
+
+  .closing h2 {
+    margin: 0 0 40px;
+    font-size: clamp(34px, 4.8vw, 72px);
+    font-weight: 800;
+    line-height: .95;
+    letter-spacing: -.04em;
+    text-transform: uppercase;
+  }
+
+  .closing-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    max-width: 980px;
+    margin-inline: auto;
+  }
+
+  .closing-grid > div {
+    padding: 8px 40px;
+  }
+
+  .closing-grid > div + div {
+    border-left: 1px solid var(--line);
+  }
+
+  .closing-grid h3 {
+    margin: 10px 0;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -.015em;
+  }
+
+  .closing-grid p {
+    max-width: 40ch;
+    margin: 0 auto 18px;
+    color: var(--body);
+  }
+
+  .closing-links {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  @media (max-width: 1100px) {
+    .side-section {
+      margin: 0;
+      border: 0;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .closing-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .closing-grid > div + div {
+      margin-top: 24px;
+      padding-top: 32px;
+      border-top: 1px solid var(--line);
+      border-left: 0;
+    }
   }
 </style>
