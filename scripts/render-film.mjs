@@ -17,7 +17,7 @@ const filename = still ? `${slug}-${frame}.png` : `${slug}.mp4`;
 const output = fileURLToPath(new URL(`../exports/${filename}`, import.meta.url));
 const options = still
   ? [`--frame=${frame}`, '--image-format=png', '--props={"captions":false,"narration":false}']
-  : ['--codec=h264', '--crf=18', '--pixel-format=yuv420p'];
+  : ['--codec=h264', '--crf=18', '--pixel-format=yuv420p', '--color-space=bt709'];
 const extra = process.argv.slice(still ? 5 : 4);
 
 function run(command, args) {
