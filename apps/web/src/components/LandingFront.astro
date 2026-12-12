@@ -63,17 +63,18 @@ const topicLabel = topics.length === 1 ? 'topic' : 'topics';
           </button>
         )}
       </div>
-      <a class="feature-screen" href={paperHref(featured.id)} aria-label={`Watch ${featured.data.shortTitle} with sound and chapters`}>
+      <div class="feature-screen">
         {poster ? (
           <img src={poster.src} width={poster.width} height={poster.height} alt="" fetchpriority="high" />
         ) : (
-          <span>{featured.data.shortTitle}</span>
+          <span aria-hidden="true">{featured.data.shortTitle}</span>
         )}
         {preview && (
           <div id="featured-preview" class="feature-player" inert aria-hidden="true"
             data-featured-preview={JSON.stringify(preview)}></div>
         )}
-      </a>
+        <a class="feature-link" href={paperHref(featured.id)} aria-label={`Watch ${featured.data.shortTitle} with sound and chapters`}></a>
+      </div>
       <h2><a href={paperHref(featured.id)}>{featured.data.headline ?? featured.data.title}</a></h2>
       <p class="dek">{featured.data.dek ?? featured.data.summary}</p>
       <div class="featured-byline cap">
@@ -242,6 +243,17 @@ const topicLabel = topics.length === 1 ? 'topic' : 'topics';
   .feature-screen > span {
     font-size: clamp(26px, 4vw, 60px);
     font-weight: 700;
+  }
+
+  .feature-link {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .feature-link:focus-visible {
+    outline-offset: -2px;
   }
 
   .feature-player {
