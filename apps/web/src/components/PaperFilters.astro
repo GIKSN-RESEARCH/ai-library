@@ -11,7 +11,7 @@ const { topics, persistInUrl = false } = Astro.props;
 const tabs = [{ code: 'all', name: 'All' }, ...topics];
 ---
 
-<nav class="topic-tabs" aria-label="Topics" data-paper-tabs hidden>
+<nav class="topic-tabs" aria-label="Filter papers by topic" data-paper-tabs hidden>
   <div class="site-wrap">
     <ul role="list">
       {tabs.map(({ code, name }) => (
