@@ -10,6 +10,7 @@ import UtilityRow from '../components/UtilityRow.astro';
 import Base from '../layouts/Base.astro';
 import { getCatalogue } from '../lib/catalogue';
 import { paperHref } from '../lib/paper-links';
+import { topRequests } from '../lib/requests';
 
 const { papers, topics, films } = await getCatalogue();
 const latestFilm = films[0];
@@ -32,7 +33,7 @@ const { name, urls } = siteConfig;
     <div class="site-wrap">
       <LandingFront papers={papers} topics={topics} featured={featured} firstFilm={films.at(-1)} />
       <PaperList papers={papers} topics={topics}>
-        <PaperSidebar slot="sidebar" />
+        <PaperSidebar slot="sidebar" requests={topRequests} />
       </PaperList>
       <section class="closing" aria-labelledby="next-paper-heading">
         <h2 id="next-paper-heading">Pick the next paper</h2>

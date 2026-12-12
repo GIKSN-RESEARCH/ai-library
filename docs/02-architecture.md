@@ -114,7 +114,7 @@ Each paper has a permanent code like `TR-001` (topic code plus a number). Store 
 
 ### Requests
 
-`scripts/fetch-requests.mjs` runs before the site build. With `GITHUB_TOKEN` set (fine-grained, read-only, public repo), it reads the first 100 discussions in the paper-request category through the GraphQL API, sorts by upvotes and writes the top 10 to `src/data/requests.json`. Without a token it writes an empty list and the site links to Discussions instead. The build must never fail because of this script.
+`scripts/fetch-requests.mjs` runs before the site build. With a fine-grained `GITHUB_TOKEN` that can read Discussions, it pages through the open, unanswered discussions in the paper-request category and writes the five with the most upvotes to the generated `apps/web/src/data/requests.json`. The repository and category default to `site.config.ts`. An absent token or GitHub fetch failure produces an empty list and the site keeps its links to Discussions.
 
 ### RSS, sitemap, SEO
 
