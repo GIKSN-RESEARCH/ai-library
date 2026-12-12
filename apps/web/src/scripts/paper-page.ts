@@ -48,6 +48,7 @@ function connectDetailTabs() {
   for (const [index, { button, panel }] of pairs.entries()) {
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', button.id);
+    panel.querySelector('h2')?.classList.add('visually-hidden');
     panel.tabIndex = 0;
     button.addEventListener('click', () => activate(index));
     button.addEventListener('keydown', (event) => {

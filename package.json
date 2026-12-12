@@ -15,10 +15,12 @@
     "films:render": "pnpm --filter @ai-library/films render",
     "paper:new": "node scripts/new-paper.mjs",
     "lint:copy": "node scripts/lint-copy.mjs",
-    "test:links": "node -e \"console.log('Link checking begins in M9')\"",
-    "test:lighthouse": "node -e \"console.log('Lighthouse checks begin in M9')\""
+    "test:links": "node scripts/check-links.mjs",
+    "test:lighthouse": "lhci autorun"
   },
   "devDependencies": {
+    "@lhci/cli": "0.17.0",
+    "parse5": "8.1.1",
     "sharp": "0.35.6",
     "zod": "4.6.7"
   }

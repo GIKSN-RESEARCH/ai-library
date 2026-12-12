@@ -28,6 +28,7 @@ AI Library explains AI research papers as short animated films. Each paper gets 
 | `docs/08-content-policy.md` | Accuracy, attribution and reuse rules for paper content |
 | `docs/09-build-plan.md` | Milestones with Codex prompts and acceptance checks |
 | `docs/10-free-hosting.md` | How the platform stays free to host and fast, with the limits to watch |
+| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Cloudflare Pages setup, domain cutover and release checks |
 | `packages/design/` | Ready-made `tokens.css`, `base.css` and `film.ts` (the same tokens for Remotion) |
 | `scripts/` | Working scripts: copy lint, new paper from the arXiv API, captions file, most-requested list |
 | `schemas/paper.ts` | Zod schema for paper data (the contract between content and code) |

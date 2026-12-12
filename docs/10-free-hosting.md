@@ -9,7 +9,7 @@ Limits below were checked in December 2026. Re-check them on the providers' page
 | Job | Service | Cost | Why it stays free |
 |---|---|---|---|
 | Hosting the site | Cloudflare Pages (Free plan), connected to the GitHub repo | $0 | Static assets only. No Pages Functions or Workers, so no request quota applies. |
-| Domain | `library.giksn.com` (a subdomain of a domain you already own) | $0 extra | One CNAME record. |
+| Domain | `ailibrary.si` (the existing domain) | $0 extra | Cloudflare DNS serves the apex for the Pages project. See [the deployment guide](DEPLOY.md). |
 | HTTPS, CDN, caching | Cloudflare | $0 | Included with Pages. |
 | Analytics | Cloudflare Web Analytics | $0 | Cookieless, so no consent banner either. |
 | Source code | GitHub, **public** repository | $0 | |
@@ -24,13 +24,13 @@ Limits below were checked in December 2026. Re-check them on the providers' page
 | Narration | Google AI Studio text to speech (or similar free tool), run by the team | $0 on the free tier | Generated once per paper, committed as an MP3. |
 | Building and writing | Codex or Claude Code on existing subscriptions | Already paid | No API keys anywhere. |
 
-**The repository must be public** for Actions to stay free and for Discussions to work as the public request board. Keep secrets out of it (the only secret is the optional read-only `GITHUB_TOKEN` for the requests list, stored in Cloudflare and GitHub settings, never in code).
+**The repository must be public** for Actions to stay free and for Discussions to work as the public request board. Store the optional read-only `GITHUB_TOKEN` in Cloudflare and the `CF_PAGES_DEPLOY_HOOK` URL as a GitHub Actions secret.
 
 ## Cloudflare Pages Free plan limits and how the site stays inside them
 
 | Limit | Value | How we stay inside it |
 |---|---|---|
-| Builds per month | 500 | Deploy only on merges to `main` plus one scheduled rebuild a day (about 30 a month). Turn off preview builds for branches that only change docs (`Build watch paths` in Pages settings: include `apps/`, `packages/`, `content/`). Batch daily paper additions into one PR. |
+| Builds per month | 500 | Deploy on site changes to `main` and one scheduled rebuild a day (about 30 scheduled builds a month). Use the watch paths in [the deployment guide](DEPLOY.md) and enable previews only for branches being reviewed. |
 | Concurrent builds | 1 | Nothing to do; builds are short. |
 | Build timeout | 20 minutes | The build only runs Astro (target: under 2 minutes). **Never render films or generate narration in a build.** Posters and OG images are rendered locally and committed. |
 | Files per site | 20,000 | About 5 media files per paper; thousands of papers fit. Do not emit one file per transcript line or per frame. |
@@ -72,12 +72,12 @@ Performance budget and rules (also in AGENTS.md):
 
 ## Checks that run for free in GitHub Actions
 
-- On every pull request: `pnpm check`, `pnpm build`, `pnpm lint:copy`, a link checker on the built site, and Lighthouse CI against the landing page and the Dropout page with the budgets above.
+- On every pull request: `pnpm check` (including copy lint), `pnpm build`, the built site's local link checker and mobile Lighthouse CI against the landing, catalogue and Dropout pages.
 - Daily: call the Cloudflare Pages deploy hook so the most-requested list refreshes.
 
 ## Monthly ten-minute health check
 
 1. Cloudflare dashboard: builds used this month (stay well under 500), any failed deploys.
 2. Site size: file count well under 20,000; no file near 25 MiB.
-3. Lighthouse scores on the two reference pages still meet the budget.
+3. Lighthouse scores on the three reference pages still meet the budget.
 4. Remotion headcount still within the free licence.

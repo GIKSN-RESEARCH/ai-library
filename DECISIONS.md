@@ -20,6 +20,7 @@ Newest decisions win. When something here changes, add the date and keep the old
 | GitHub repository | 2026-12-11. [GIKSN-RESEARCH/ai-library](https://github.com/GIKSN-RESEARCH/ai-library) is the public repository for source code, paper requests and corrections. The default branch is `main`. |
 | Requests | GitHub Discussions, one category for paper requests. Upvotes decide what gets made first. |
 | Hosting | Cloudflare Pages. Cloudflare Web Analytics (cookieless, so no consent banner). |
+| Canonical domain | 2026-12-12. The GIKSN Research paper library will launch at `https://ailibrary.si` on Cloudflare Pages. Keep the monochrome design. |
 | Build tooling | Codex or Claude Code on subscriptions, not API keys. Nothing in the pipeline may require a paid API key to build or deploy the site. |
 | Narration | Generated with Google AI Studio text to speech (or a similar tool) from the script, then committed as audio files. |
 | Styling approach | Plain CSS and tokens. No Tailwind or component libraries (they pull the look towards generic templates). |
@@ -28,8 +29,8 @@ Newest decisions win. When something here changes, add the date and keep the old
 
 | Question | Options | Default in the build plan |
 |---|---|---|
-| Name collision with ailibrary.si | AI Library is also the live site at ailibrary.si (workflows, components, agents), which uses purple and Bricolage Grotesque. (a) This research site becomes a section of that brand and takes its tokens. (b) It stays a separate GIKSN Research property with the monochrome system here. (c) Rename this site. | (b), monochrome, under GIKSN |
-| Domain | (a) `library.giksn.com` on Cloudflare Pages, a CNAME and done. (b) `giksn.com/library`, which needs a proxy or rewrite on the giksn.com host. (c) A separate domain. | (a) |
+| ~~Name collision with ailibrary.si~~ | ~~AI Library is also the live site at ailibrary.si (workflows, components, agents), which uses purple and Bricolage Grotesque. (a) This research site becomes a section of that brand and takes its tokens. (b) It stays a separate GIKSN Research property with the monochrome system here. (c) Rename this site.~~ | ~~(b), monochrome, under GIKSN~~ |
+| ~~Domain~~ | ~~(a) `library.giksn.com` on Cloudflare Pages, a CNAME and done. (b) `giksn.com/library`, which needs a proxy or rewrite on the giksn.com host. (c) A separate domain.~~ | ~~(a)~~ |
 | Dark mode | (a) Follow the system setting everywhere, no toggle. (b) Light only. (c) System by default plus a toggle. The paper prototype already has dark tokens; the landing prototype is light only. | (a) |
 | ~~GitHub repository~~ | ~~Which org and repo hold the code and the request discussions~~ | ~~Placeholder `GITHUB_REPO` in `apps/web/site.config.ts`~~ |
 | Topics | The seven in `content/topics.json` (Training, Transformers, Efficiency, Fine-tuning, Reasoning, Vision, Generative) | As listed |
