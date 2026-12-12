@@ -7,3 +7,4 @@ node_modules/
 dist/
 /exports/
 /apps/web/src/data/requests.json
+/.lighthouseci/
