@@ -1,5 +1,12 @@
 ---
 import { siteConfig } from '../../site.config';
+import type { PaperRequest } from '../lib/requests';
+
+interface Props {
+  requests?: readonly PaperRequest[];
+}
+
+const { requests = [] } = Astro.props;
 ---
 
 <section class="side-section">
@@ -17,6 +24,21 @@ import { siteConfig } from '../../site.config';
   <p>Post the paper's link in our GitHub discussions. The most requested papers are made first.</p>
   <a class="cap ul" href={siteConfig.urls.requests}>Open discussions →</a>
 </section>
+{requests.length > 0 && (
+  <section class="side-section" aria-labelledby="most-requested-heading">
+    <h3 class="cap" id="most-requested-heading">Most requested</h3>
+    <ol class="request-list" role="list">
+      {requests.map(({ title, url, votes }) => (
+        <li>
+          <a href={url}>
+            <span class="request-title">{title}</span>
+            <span class="request-votes num">{votes} {votes === 1 ? 'vote' : 'votes'}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </section>
+)}
 
 <style>
   .side-section {
@@ -35,27 +57,48 @@ import { siteConfig } from '../../site.config';
     font-size: 15px;
   }
 
-  dl {
+  dl,
+  .request-list {
     margin: 0;
   }
 
-  dl div {
+  .request-list {
+    padding: 0;
+    list-style: none;
+  }
+
+  dl div,
+  .request-list a {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 12px;
     padding: 8px 0;
     border-bottom: 1px solid var(--line);
     font-size: 14px;
   }
 
-  dt {
+  dt,
+  .request-title {
     font-weight: 500;
   }
 
-  dd {
+  dd,
+  .request-votes {
     margin: 0;
     color: var(--mute);
     text-align: right;
+  }
+
+  .request-title {
+    overflow-wrap: anywhere;
+  }
+
+  .request-votes {
+    white-space: nowrap;
+  }
+
+  .request-list a:hover .request-title {
+    text-decoration: underline;
   }
 
   @media (max-width: 1100px) {

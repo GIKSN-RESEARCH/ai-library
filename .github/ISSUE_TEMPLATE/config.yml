@@ -1,5 +1,6 @@
 blank_issues_enabled: false
 contact_links:
   - name: Request a paper
-    url: https://github.com/GIKSN-RESEARCH/ai-library/discussions/new?category=paper-requests
+    # Keep this URL aligned with siteConfig.urls.requests in apps/web/site.config.ts.
+    url: https://github.com/GIKSN-RESEARCH/ai-library/discussions/categories/paper-requests
     about: Paper requests live in Discussions, where people can upvote them.
